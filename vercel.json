@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "buildCommand": "node vercel-build.js",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/", "destination": "/project/index.html", "permanent": false },
+    { "source": "/:file([^/]+\.html)", "destination": "/project/:file", "permanent": false }
+  ]
+}
