@@ -1,9 +1,20 @@
 {
-  "framework": null,
   "buildCommand": "node vercel-build.js",
   "outputDirectory": "dist",
   "redirects": [
     { "source": "/", "destination": "/project/index.html", "permanent": false },
-    { "source": "/:file([^/]+\.html)", "destination": "/project/:file", "permanent": false }
+    { "source": "/index.html", "destination": "/project/index.html", "permanent": false },
+    { "source": "/worldcup.html", "destination": "/project/worldcup.html", "permanent": false },
+    { "source": "/roulette.html", "destination": "/project/roulette.html", "permanent": false },
+    { "source": "/menus.html", "destination": "/project/menus.html", "permanent": false },
+    { "source": "/history.html", "destination": "/project/history.html", "permanent": false },
+    { "source": "/split.html", "destination": "/project/split.html", "permanent": false },
+    { "source": "/board.html", "destination": "/project/board.html", "permanent": false },
+    { "source": "/board-write.html", "destination": "/project/board-write.html", "permanent": false },
+    { "source": "/board-view.html", "destination": "/project/board-view.html", "permanent": false },
+    { "source": "/credits.html", "destination": "/project/credits.html", "permanent": false },
+    { "source": "/plan.html", "destination": "/project/plan.html", "permanent": false },
+    { "source": "/login.html", "destination": "/project/login.html", "permanent": false },
+    { "source": "/signup.html", "destination": "/project/signup.html", "permanent": false }
   ]
 }
