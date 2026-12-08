@@ -323,6 +323,10 @@ function renderWeather(data, air, placeName, isCurrentLocation) { // 날씨·대
   renderWeeklyForecast(today); // 7일 주간 날씨를 표시합니다.
   renderAirQuality(air, today); // 미세먼지·초미세먼지·자외선을 표시합니다.
   elements.weatherPanel.dataset.sky = currentWeather.sky; // 맑음·흐림·비·눈·밤에 맞게 대표 카드 배경색을 바꿉니다. (CSS의 data-sky)
+  document.body.dataset.sky = currentWeather.sky; // 페이지 위쪽 배경도 날씨에 맞는 색으로 살짝 물들입니다.
+  elements.quickPlaces.querySelectorAll("button").forEach((button) => { // 자주 찾는 도시 버튼마다
+    button.classList.toggle("active", placeName.startsWith(button.dataset.name)); // 지금 보고 있는 도시 버튼만 강조합니다.
+  }); // 도시 버튼 강조를 마칩니다.
   elements.weatherPanel.hidden = false; // 날씨 데이터가 있으므로 날씨 카드를 보여 줍니다.
   elements.weatherPanel.setAttribute("aria-busy", "false"); // 날씨 정보 갱신이 끝났음을 보조 기술에 알립니다.
   elements.emptyState.hidden = true; // 날씨가 표시되면 빈 상태 안내를 숨깁니다.

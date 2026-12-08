@@ -469,6 +469,8 @@ a { color: var(--brand); } /* 링크는 대표색입니다. */
 
 .bus-item.no-info { opacity: 0.6; } /* 도착 정보가 없는 노선은 흐리게 보여 줍니다. */
 .bus-item.no-info .arrival-time { font-size: 14px; font-weight: 600; color: var(--muted); } /* "정보 없음" 글자는 작게 합니다. */
+.arrival-hours { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; } /* 정보 없는 노선의 첫차·막차 시각입니다. */
+.bus-item.no-info .arrival-time.ended { color: var(--soon); } /* "운행 종료"는 빨간 글자로 눈에 띄게 합니다. */
 
 .list-divider { /* "도착 정보 없는 노선" 구분 제목입니다. */
   padding: 18px 4px 6px; /* 위 여백을 넉넉히 줍니다. */
@@ -564,6 +566,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(91, 140, 255, 0.
   .picker { position: static; max-height: none; overflow: visible; } /* 따라오는 기능과 카드 안 스크롤을 끕니다. */
   .stop-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 정류소 버튼을 2열로 놓습니다. */
   .board { scroll-margin-top: 8px; } /* 도착 정보로 화면을 내릴 때 위에 살짝 여백을 둡니다. */
+  #stopList { display: flex; gap: 8px; overflow-x: auto; margin: 0 -4px; padding: 2px 4px 6px; scroll-snap-type: x proximity; scrollbar-width: none; } /* 자주 쓰는 정류소는 한 줄로 놓고 옆으로 밀어서 봅니다. (도착 정보가 더 빨리 보이게) */
+  #stopList::-webkit-scrollbar { display: none; } /* 크롬·사파리에서도 스크롤 막대를 숨깁니다. */
+  #stopList .stop-button { flex: none; width: auto; max-width: 230px; padding: 8px 12px 8px 8px; gap: 8px; scroll-snap-align: start; } /* 정류소 버튼을 내용만큼 작게 만듭니다. */
+  #stopList .stop-pin { width: 30px; height: 30px; } /* 정류소 그림도 조금 작게 합니다. */
 } /* 태블릿 설정을 마칩니다. */
 
 /* ===== 폰(559px 이하) ===== */

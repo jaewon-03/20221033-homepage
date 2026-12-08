@@ -396,6 +396,7 @@ function renderBusList(buses, animate) { // buses는 버스 노선 배열, anima
     html += waiting.map((bus, index) => makeBusItem(bus, coming.length + index)).join(""); // 그 아래에 정보 없는 노선 줄을 붙입니다.
   } // 정보 없는 노선 처리를 마칩니다.
   busList.innerHTML = html; // 만든 목록을 한 번에 화면에 넣습니다.
+  if (waiting.length > 0) fillServiceHours(waiting); // 정보 없는 노선은 첫차·막차 시간을 받아 채웁니다.
   applyRouteFilter(); // 노선 찾기 칸에 글자가 있으면 다시 걸러 줍니다.
 } // 목록 그리기 함수를 마칩니다.
 
@@ -407,7 +408,7 @@ function makeBusItem(bus, index) { // bus는 노선 하나의 도착 정보, ind
   const routeKey = String(bus.routeName).toLowerCase().replace(/\s/g, ""); // 노선 찾기에 쓸 노선 번호(소문자, 공백 없음)입니다.
 
   const timeHtml = seconds === null // 도착 시간 부분입니다.
-    ? `<span class="arrival-time">${FLAG_TEXT[bus.flag] || "도착 정보 없음"}</span>` // 정보가 없으면 운행 상태 글자를 씁니다.
+    ? makeNoInfoHtml(bus) // 정보가 없으면 운행 상태와 첫차·막차 시간을 씁니다.
     : `<span class="arrival-time" data-sec="${seconds}">${formatArrival(seconds)}</span>`; // 있으면 남은 초를 data-sec에 넣어 1초마다 줄여 보여 줍니다.
 
   const whereHtml = stopsAway !== null ? `<span class="arrival-where"${bus.stationNm1 ? ` title="지금 위치: ${escapeHtml(bus.stationNm1)}"` : ""}>${stopsAway}정류장 전</span>` : ""; // "3정류장 전"(마우스를 올리면 지금 위치)입니다.
@@ -441,6 +442,68 @@ function makeTags(bus) { // 빈자리·혼잡도·저상버스 표시(작은 알
   if (Number(bus.lowPlate1) === 2) tags.push('<span class="tag">2층</span>'); // 2층 버스면 표시합니다.
   return tags.join(""); // 표시들을 이어서 돌려줍니다.
 } // 표시 만들기 함수를 마칩니다.
+
+// ===== 도착 정보가 없는 노선: 첫차·막차 시간 =====
+function toMinutes(text) { // "05:30" 또는 "0530" 같은 시각을 하루 중 몇 분째인지로 바꿉니다. (모르면 null)
+  const digits = String(text || "").replace(/\D/g, ""); // 숫자만 남깁니다.
+  if (digits.length < 3) return null; // 시각이 아니면 null입니다. ("0"도 정보 없음)
+  const padded = digits.padStart(4, "0"); // "530"을 "0530"으로 맞춥니다.
+  const minutes = Number(padded.slice(0, 2)) * 60 + Number(padded.slice(2, 4)); // 시×60 + 분입니다.
+  return minutes === 0 ? null : minutes; // "00:00"은 API에서 '정보 없음'으로 쓰이므로 null로 봅니다.
+} // 시각 바꾸기 함수를 마칩니다.
+
+function formatClock(minutes) { // 하루 중 몇 분째인지를 "05:30"으로 바꿉니다.
+  const dayMinutes = ((minutes % 1440) + 1440) % 1440; // 자정을 넘긴 시각도 0~1439로 맞춥니다.
+  return `${String(Math.floor(dayMinutes / 60)).padStart(2, "0")}:${String(dayMinutes % 60).padStart(2, "0")}`; // 두 자리씩 맞춰 돌려줍니다.
+} // 시각 글자 함수를 마칩니다.
+
+function getServiceHours(info) { // 노선 정보에서 하루 운행 시간(가장 이른 첫차 ~ 가장 늦은 막차)을 구합니다.
+  if (!info) return null; // 정보가 없으면 null입니다.
+  const firsts = [info.upFirstTime, info.downFirstTime].map(toMinutes).filter((value) => value !== null); // 첫차 시각들입니다.
+  const lasts = [info.upLastTime, info.downLastTime].map(toMinutes).filter((value) => value !== null) // 막차 시각들입니다.
+    .map((value) => (value < 240 ? value + 1440 : value)); // 새벽 4시 전 막차는 자정을 넘긴 것으로 봅니다. (예: 00:30 → 24:30)
+  if (!firsts.length || !lasts.length) return null; // 하나라도 없으면 null입니다.
+  return { first: Math.min(...firsts), last: Math.max(...lasts) }; // 가장 이른 첫차와 가장 늦은 막차입니다.
+} // 운행 시간 함수를 마칩니다.
+
+function makeNoInfoHtml(bus) { // 도착 정보가 없는 노선의 오른쪽 글자를 만듭니다.
+  const hours = getServiceHours(routeInfoCache[bus.routeId]); // 기억해 둔 노선 정보로 운행 시간을 구합니다.
+  if (!hours) { // 첫차·막차를 모르면
+    const waiting = !(bus.routeId in routeInfoCache); // 아직 노선 정보를 받는 중인지입니다. (받았는데 시각이 없으면 false)
+    return `<span class="arrival-time">${FLAG_TEXT[bus.flag] || "도착 정보 없음"}</span>${waiting ? `<span class="arrival-hours" data-hours-for="${escapeHtml(bus.routeId)}">첫차·막차 확인 중…</span>` : ""}`; // 운행 상태를 쓰고, 받는 중이면 '확인 중'을 붙입니다.
+  } // 모를 때 처리를 마칩니다.
+  const now = new Date(); // 지금 시각입니다.
+  const clockMinutes = now.getHours() * 60 + now.getMinutes(); // 하루 중 몇 분째인지입니다.
+  const lateNight = clockMinutes < 240 && clockMinutes + 1440 <= hours.last; // 자정을 넘긴 막차가 아직 남은 새벽인지입니다.
+  const running = lateNight || (clockMinutes >= hours.first && clockMinutes <= hours.last); // 지금 운행 시간 안인지입니다.
+  if (running) { // 운행 중인데 정보만 없으면 (기점에서 아직 안 나왔거나 막 지나감)
+    return `<span class="arrival-time">${FLAG_TEXT[bus.flag] || "도착 정보 없음"}</span><span class="arrival-hours">막차 ${formatClock(hours.last)}</span>`; // 막차 시각을 알려 줍니다.
+  } // 운행 중 처리를 마칩니다.
+  const firstText = clockMinutes < hours.first ? `오늘 첫차 ${formatClock(hours.first)}` : `내일 첫차 ${formatClock(hours.first)}`; // 첫차 전이면 오늘, 막차가 지났으면 내일 첫차입니다.
+  return `<span class="arrival-time ended">운행 종료</span><span class="arrival-hours">${firstText}</span>`; // 운행이 끝났다고 알리고 첫차 시각을 보여 줍니다.
+} // 정보 없는 노선 글자 함수를 마칩니다.
+
+async function fillServiceHours(buses) { // 도착 정보가 없는 노선들의 노선 정보(첫차·막차)를 받아서 글자를 채웁니다.
+  const missing = buses.filter((bus) => !(bus.routeId in routeInfoCache)); // 아직 노선 정보를 모르는 노선만 고릅니다.
+  const key = encodeURIComponent(BUS_API_KEY); // 인증키입니다.
+  for (let start = 0; start < missing.length; start += 4) { // 서버에 무리가 가지 않게 4개씩 나눠 요청합니다.
+    await Promise.all(missing.slice(start, start + 4).map(async (bus) => { // 4개를 동시에 요청합니다.
+      try { // 하나가 실패해도 나머지는 계속합니다.
+        const result = await callApi(`${ROUTE_URL}/getBusRouteInfoItemv2?serviceKey=${key}&routeId=${bus.routeId}&format=json`); // 노선 정보를 요청합니다.
+        routeInfoCache[bus.routeId] = readList(result, "busRouteInfoItem")[0] || null; // 노선 정보를 기억합니다. (노선 창에서도 다시 씀)
+      } catch (error) { // 실패하면
+        routeInfoCache[bus.routeId] = null; // 다시 요청하지 않게 '없음'으로 기억합니다.
+      } // 오류 처리를 마칩니다.
+    })); // 4개 요청을 마칩니다.
+  } // 나눠 요청하기를 마칩니다.
+  buses.forEach((bus) => { // 정보 없는 노선마다
+    const item = busList.querySelector(`[data-hours-for="${CSS.escape(String(bus.routeId))}"]`); // 아직 '확인 중'인 글자를 찾습니다.
+    if (item) item.parentElement.innerHTML = makeNoInfoHtml(bus); // 운행 상태와 첫차·막차 글자로 바꿉니다.
+  }); // 글자 바꾸기를 마칩니다.
+  const ended = busList.querySelectorAll(".arrival-time.ended").length; // 운행이 끝난 노선 수입니다.
+  const divider = busList.querySelector(".list-divider"); // 구분 제목입니다.
+  if (divider && ended > 0) divider.textContent = `지금 도착 정보가 없는 노선 ${buses.length}개 · 운행 종료 ${ended}개`; // 운행이 끝난 노선 수도 제목에 알려 줍니다.
+} // 첫차·막차 채우기 함수를 마칩니다.
 
 // ===== 노선 창 (노선 정보 + 정류소 목록 + 지금 버스 위치) =====
 function formatAlloc(peak, normal) { // 출퇴근·평소 배차 간격(분)을 글자로 바꿉니다.

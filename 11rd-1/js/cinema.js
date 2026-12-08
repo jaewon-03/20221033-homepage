@@ -191,6 +191,10 @@ function applyPosterImage(movie, imageUrl) { // movie는 영화 정보, imageUrl
     poster.classList.add("has-image"); // 사진 포스터 class를 붙입니다.
     poster.style.setProperty("--image", `url('${imageUrl}')`); // 사진 주소를 CSS 변수로 넘깁니다.
   }); // 화면 포스터 바꾸기를 마칩니다.
+  document.querySelectorAll(`[data-hero-movie="${movie.id}"]`).forEach((slide) => { // 이 영화 배너가 있으면
+    slide.classList.add("has-image"); // 배너에도 사진 배경 class를 붙입니다.
+    slide.style.setProperty("--image", `url('${imageUrl}')`); // 배너 배경 사진 주소를 넘깁니다.
+  }); // 배너 바꾸기를 마칩니다.
 } // 포스터 사진 붙이기 함수를 마칩니다.
 
 // 포스터 사진 불러오기: 영어 위키백과(포스터가 더 많음)에서 한 번에 받고, 없으면 한국어 위키백과 사진을 씁니다. (없으면 색 포스터 그대로)
@@ -249,11 +253,13 @@ function renderHero(heroItems) { // heroItems는 { movie, rankText, stats } 목�
     slide.className = "hero-slide"; // 배너 모양 class를 붙입니다.
     slide.style.setProperty("--color1", movie.color1); // 영화의 첫 번째 색을 CSS 변수로 넘깁니다.
     slide.style.setProperty("--color2", movie.color2); // 영화의 두 번째 색을 CSS 변수로 넘깁니다.
+    slide.dataset.heroMovie = movie.id; // 나중에 포스터 사진이 오면 이 배너도 바꾸려고 영화 번호를 적어 둡니다.
+    if (movie.imageUrl) { slide.classList.add("has-image"); slide.style.setProperty("--image", `url('${movie.imageUrl}')`); } // 포스터 사진이 있으면 배너 배경으로 깝니다.
     slide.innerHTML = `<div class="hero-text"> <!-- 배너 글자 영역입니다. -->
       <p class="hero-rank">${rankText}</p> <!-- 몇 위인지 보여 줍니다. -->
       ${makeAgeBadge(movie.age)}<h2>${escapeHtml(movie.title)}</h2> <!-- 등급과 제목입니다. -->
       <ul class="hero-stats">${stats.map((text) => `<li>${text}</li>`).join("")}</ul> <!-- 알약 모양 정보 3개입니다. -->
-      <div class="hero-buttons"><button class="button primary" type="button" data-detail="${movie.id}">상세정보</button><a class="button" href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV 예매 ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스 예매 ↗</a></div> <!-- 상세정보 버튼과 극장 예매 링크입니다. -->
+      <div class="hero-buttons"><button class="button primary" type="button" data-detail="${movie.id}">상세정보</button><a class="button" href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV<span class="long-label"> 예매</span> ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스<span class="long-label"> 예매</span> ↗</a></div> <!-- 상세정보 버튼과 극장 예매 링크입니다. -->
     </div> <!-- 배너 글자 영역을 마칩니다. -->
     <div class="hero-poster" aria-hidden="true">${makePosterHtml(movie, "")}</div>`; // 오른쪽에 포스터를 넣고 배너 HTML을 마칩니다.
     heroSlides.append(slide); // 배너를 화면에 붙입니다.
@@ -320,8 +326,12 @@ function renderChart() { // 탭·검색·정렬·등급이 바뀔 때마다 실�
     if (liveChart && movie.status === "now") infoLine = `어제 <strong>${formatAudience(movie.dayAudience)}</strong> · 누적 <strong>${formatAudience(movie.audience)}</strong>`; // 실시간 상영작은 어제 관객과 누적 관객을 씁니다.
     if (liveChart && movie.status === "soon") infoLine = `${formatDate(movie.openDate)} 개봉 <span class="dday">${dday}</span>${movie.genre ? ` · ${escapeHtml(movie.genre)}` : ""}`; // 실시간 예정작은 개봉일·D-day·장르를 씁니다.
     const rankText = liveChart && movie.status === "soon" ? "" : getRateRank(movie); // 실시간 예정작은 순위 숫자를 넣지 않습니다. (예매율 자료가 없어서)
+    let moveHtml = ""; // 포스터 오른쪽 위 순위 변동 표시입니다. (실시간 상영작만)
+    if (liveChart && movie.status === "now" && movie.rankMove === "NEW") moveHtml = `<span class="rank-move new">NEW</span>`; // 새로 순위에 든 영화입니다.
+    else if (liveChart && movie.status === "now" && movie.rankMove > 0) moveHtml = `<span class="rank-move up">▲${movie.rankMove}</span>`; // 순위가 오른 영화입니다.
+    else if (liveChart && movie.status === "now" && movie.rankMove < 0) moveHtml = `<span class="rank-move down">▼${-movie.rankMove}</span>`; // 순위가 내린 영화입니다.
     return `<article class="movie-card"> <!-- 영화 카드 하나를 시작합니다. -->
-      <button class="poster-button" type="button" data-detail="${movie.id}" aria-label="${escapeHtml(movie.title)} 상세정보">${makePosterHtml(movie, rankText)}</button> <!-- 포스터를 누르면 상세 창이 열립니다. -->
+      <button class="poster-button" type="button" data-detail="${movie.id}" aria-label="${escapeHtml(movie.title)} 상세정보">${makePosterHtml(movie, rankText)}${moveHtml}</button> <!-- 포스터를 누르면 상세 창이 열립니다. -->
       <p class="movie-name">${makeAgeBadge(movie.age)}<span>${escapeHtml(movie.title)}</span></p> <!-- 관람 등급과 영화 이름입니다. -->
       <p class="movie-info">${infoLine}</p> <!-- 예매율·누적 관객·개봉일 정보 줄입니다. -->
       <div class="card-links"><a href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV ↗</a><a href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스 ↗</a></div> <!-- 극장 예매 링크 두 개입니다. -->
@@ -703,6 +713,7 @@ async function loadLiveChart() { // 어제 박스오피스를 받은 뒤 실행�
     const movie = movies.find((item) => item.id === row.movieId); // 연결된 영화입니다.
     movie.status = "now"; // 현재 상영작으로 놓습니다.
     movie.liveRank = row.rank; // 어제 순위입니다.
+    movie.rankMove = row.isNew ? "NEW" : row.change; // 그 전날보다 순위가 얼마나 바뀌었는지입니다. (새로 들면 NEW)
     movie.dayAudience = row.dayAudience; // 어제 관객 수입니다.
     movie.audience = row.totalAudience; // 누적 관객입니다.
     movie.openDate = movie.openDate || toDashDate(row.openDate); // 개봉일이 없으면 채웁니다.
