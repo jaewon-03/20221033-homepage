@@ -895,8 +895,7 @@ const themeMeta = document.querySelector('meta[name="theme-color"]'); // 폰 주
 function syncThemeButton() { // 지금 화면 모드에 맞게 버튼 그림과 이름을 바꿉니다.
   const dark = document.documentElement.dataset.theme === "dark"; // 지금 어두운 화면인지 확인합니다.
   const label = dark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기"; // 버튼을 누르면 일어날 일입니다.
-  themeToggle.querySelector(".mode-icon").textContent = dark ? "☀️" : "🌙"; // 어두우면 해, 밝으면 달 그림입니다.
-  themeToggle.querySelector(".mode-text").textContent = dark ? "라이트 모드" : "다크 모드"; // PC에서 보이는 버튼 글자입니다. (누르면 바뀔 모드)
+  themeToggle.querySelector("span").textContent = dark ? "☀️" : "🌙"; // 어두우면 해, 밝으면 달 그림입니다.
   themeToggle.setAttribute("aria-label", label); // 화면 읽기 프로그램용 이름입니다.
   themeToggle.title = label; // 마우스를 올리면 보이는 설명입니다.
   if (themeMeta) themeMeta.setAttribute("content", dark ? "#0e1413" : "#0f766e"); // 폰 주소창 색도 맞춥니다.
