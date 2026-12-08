@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 휴대폰에서도 화면 폭에 맞게 보이게 합니다. -->
   <meta name="color-scheme" content="light dark"> <!-- 밝은 화면과 어두운 화면(다크 모드)을 모두 지원한다고 알려 줍니다. -->
   <meta name="theme-color" content="#1a5df0"> <!-- 폰 브라우저 주소창 색을 파란색으로 맞춥니다. -->
+  <meta name="description" content="정류소 이름이나 내 위치로 경기도 버스가 몇 분 뒤 도착하는지 실시간으로 확인하세요."> <!-- 검색 결과와 페이지 설명에 쓰는 문구입니다. -->
+  <meta property="og:type" content="website"> <!-- 카카오톡 등에 링크를 보낼 때 웹사이트로 보여 줍니다. -->
+  <meta property="og:site_name" content="경기 버스 도착 정보"> <!-- 공유 미리보기에 보일 사이트 이름입니다. -->
+  <meta property="og:title" content="경기 버스 도착 정보"> <!-- 공유 미리보기 제목입니다. -->
+  <meta property="og:description" content="정류소 이름이나 내 위치로 경기도 버스가 몇 분 뒤 도착하는지 실시간으로 확인하세요."> <!-- 공유 미리보기 설명입니다. -->
+  <meta property="og:image" content="https://20221033-homepage.vercel.app/12rd/og.png"> <!-- 공유 미리보기 그림(1200×630)입니다. -->
+  <meta property="og:url" content="https://20221033-homepage.vercel.app/12rd/"> <!-- 이 페이지의 대표 주소입니다. -->
+  <meta name="twitter:card" content="summary_large_image"> <!-- X(트위터)에서도 큰 그림으로 보여 줍니다. -->
   <title>경기 버스 도착 정보</title> <!-- 브라우저 탭에 보이는 제목입니다. -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚌</text></svg>"> <!-- 탭 아이콘(파비콘)을 버스 그림으로 정합니다. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"> <!-- 깔끔한 한글 글꼴 Pretendard를 불러옵니다. -->
@@ -63,7 +71,7 @@
         <div class="stop-list" id="searchResults"></div> <!-- 검색된 정류소 버튼이 JS로 들어갈 자리입니다. -->
       </div> <!-- 검색 결과 자리를 마칩니다. -->
 
-      <p class="panel-desc list-label">자주 쓰는 정류소</p> <!-- 자주 쓰는 정류소 목록 제목입니다. -->
+      <p class="panel-desc list-label">자주 쓰는 정류소 <span class="list-hint">· ☆를 누르면 내 정류소로 저장돼요</span></p> <!-- 자주 쓰는 정류소 목록 제목입니다. -->
       <div class="stop-list" id="stopList"></div> <!-- 자주 쓰는 정류소 버튼이 JS로 들어갈 자리입니다. -->
     </section> <!-- 정류소 찾기 카드를 마칩니다. -->
 
@@ -74,6 +82,8 @@
             <h2 id="stationName" class="station-name">정류소를 골라 주세요</h2> <!-- 고른 정류소 이름입니다. -->
             <p id="stationInfo" class="station-info">정류소를 찾으면 도착 정보가 나와요.</p> <!-- 정류소 번호·방면 설명입니다. -->
           </div> <!-- 정류소 이름 묶음을 마칩니다. -->
+          <div class="board-actions"> <!-- 즐겨찾기·새로고침 버튼 묶음입니다. -->
+          <button type="button" class="star-button" id="starButton" disabled aria-pressed="false" aria-label="즐겨찾기에 추가">☆</button> <!-- 누르면 이 정류소를 내 정류소로 저장하거나 뺍니다. -->
           <button type="button" class="refresh-button" id="refreshButton" disabled aria-label="지금 새로고침"> <!-- 누르면 바로 새로 불러오는 버튼입니다. -->
             <svg class="refresh-ring" viewBox="0 0 36 36" aria-hidden="true"> <!-- 다음 자동 새로고침까지 남은 시간을 보여 주는 원입니다. -->
               <circle class="ring-track" cx="18" cy="18" r="16"/> <!-- 원의 바탕(옅은 색)입니다. -->
@@ -81,6 +91,7 @@
             </svg> <!-- 원을 마칩니다. -->
             <svg class="refresh-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <!-- 가운데 새로고침 화살표 그림입니다. -->
           </button> <!-- 새로고침 버튼을 마칩니다. -->
+          </div> <!-- 버튼 묶음을 마칩니다. --> <!-- 새로고침 버튼을 마칩니다. -->
         </div> <!-- 정류소 이름 줄을 마칩니다. -->
 
         <div class="route-filter" id="routeFilter" hidden> <!-- 이 정류소의 노선 번호 찾기 칸입니다. (목록이 있을 때만 보임) -->

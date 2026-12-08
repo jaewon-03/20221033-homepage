@@ -32,6 +32,7 @@ const elements = { // 화면에서 사용할 HTML 요소를 한곳에서 관리�
   sunsetTime: document.querySelector("#sunset-time"), // 오늘 해넘이 시각을 표시할 요소를 찾습니다.
   hourlyList: document.querySelector("#hourly-list"), // 시간대별 예보 카드를 표시할 요소를 찾습니다.
   quickPlaces: document.querySelector("#quick-places"), // 자주 찾는 도시 버튼 모음을 찾습니다.
+  placeStar: document.querySelector("#place-star"), // 지금 장소를 저장하는 ☆ 버튼을 찾습니다.
   tipList: document.querySelector("#tip-list"), // 오늘의 생활 팁 목록을 찾습니다.
   weeklyList: document.querySelector("#weekly-list"), // 주간 날씨 목록을 찾습니다.
   pm10Value: document.querySelector("#pm10-value"), // 미세먼지 값을 표시할 요소를 찾습니다.
@@ -398,6 +399,8 @@ async function loadWeatherForPlace(place) { // 좌표와 장소 이름으로 날
     if (requestId !== appState.activeRequestId) return; // 더 최신 요청이 시작되었다면 이전 결과를 무시합니다.
     renderWeather(weatherData, airData, displayName, isCurrentLocation); // 성공한 날씨·대기질 데이터를 화면에 표시합니다.
     if (!isCurrentLocation && !notice) rememberPlace(place); // 직접 고른 장소는 다음에 열 때 쓰려고 기억합니다.
+    appState.shownPlace = isCurrentLocation ? null : { latitude, longitude, name, region: region || "" }; // ☆로 저장할 수 있게 지금 보는 장소를 기억합니다. (현재 위치는 저장하지 않음)
+    updatePlaceStar(); // ☆ 버튼 모양을 맞춥니다.
     if (notice) { // 위치를 못 찾아 대신 보여 준 경우에는 그 이유를 알려 줍니다.
       showStatus(notice, "info", requestCurrentLocation); // 안내 문구와 '다시 시도'(내 위치 다시 찾기) 버튼을 보여 줍니다.
     } else if (isCurrentLocation && !locationNameResolved) { // 현재 위치의 지역명을 확인하지 못한 경우를 별도로 알립니다.
@@ -511,4 +514,51 @@ elements.quickPlaces.addEventListener("click", (event) => { // 자주 찾는 도
   elements.searchInput.value = button.dataset.name; // 입력창에 도시 이름을 넣어 둡니다.
   void loadWeatherForPlace({ latitude: Number(button.dataset.lat), longitude: Number(button.dataset.lon), name: button.dataset.name, region: button.dataset.region, isCurrentLocation: false }); // 버튼에 적어 둔 좌표로 날씨를 불러옵니다.
 }); // 자주 찾는 도시 버튼 이벤트 등록을 마칩니다.
+// ===== 내 도시 저장(☆) =====
+const MY_PLACES_KEY = "haru-my-places"; // 저장한 도시 목록을 기억하는 이름(localStorage)입니다.
+function loadMyPlaces() { // 저장한 도시 목록을 읽습니다.
+  try { const list = JSON.parse(localStorage.getItem(MY_PLACES_KEY)); return Array.isArray(list) ? list : []; } catch (error) { return []; } // 못 읽으면 빈 목록입니다.
+} // 읽기 함수를 마칩니다.
+function samePlace(a, b) { // 두 장소가 같은지(좌표가 거의 같은지) 확인합니다.
+  return Math.abs(a.latitude - b.latitude) < 0.01 && Math.abs(a.longitude - b.longitude) < 0.01; // 1km 정도 안이면 같은 곳으로 봅니다.
+} // 비교 함수를 마칩니다.
+function isDefaultPlace(place) { // 원래 있던 도시 버튼(서울·수원 등)인지 확인합니다.
+  return [...elements.quickPlaces.querySelectorAll("button:not(.mine)")].some((button) => samePlace(place, { latitude: Number(button.dataset.lat), longitude: Number(button.dataset.lon) })); // 좌표가 같은 기본 버튼이 있으면 true입니다.
+} // 기본 도시 확인 함수를 마칩니다.
+function renderMyPlaces() { // 저장한 도시를 도시 버튼 줄 맨 앞에 그립니다.
+  elements.quickPlaces.querySelectorAll(".mine").forEach((button) => button.remove()); // 예전에 그린 내 도시 버튼을 지웁니다.
+  loadMyPlaces().slice().reverse().forEach((place) => { // 저장한 순서대로 앞에 오게 거꾸로 하나씩
+    const button = document.createElement("button"); // 버튼을 만듭니다.
+    button.type = "button"; // 일반 버튼입니다.
+    button.className = "mine"; // 내 도시 표시 class입니다.
+    button.textContent = `★ ${place.name}`; // 별과 도시 이름입니다.
+    Object.assign(button.dataset, { name: place.name, region: place.region || "", lat: String(place.latitude), lon: String(place.longitude) }); // 누르면 쓸 좌표와 이름입니다.
+    elements.quickPlaces.prepend(button); // 맨 앞에 붙입니다.
+  }); // 버튼 만들기를 마칩니다.
+} // 내 도시 그리기 함수를 마칩니다.
+function updatePlaceStar() { // ☆ 버튼을 지금 장소에 맞춥니다.
+  const place = appState.shownPlace; // 지금 보는 장소입니다.
+  const canSave = Boolean(place) && !isDefaultPlace(place); // 현재 위치나 기본 도시는 저장할 필요가 없어서 숨깁니다.
+  elements.placeStar.hidden = !canSave; // 저장할 수 없으면 숨깁니다.
+  if (!canSave) return; // 숨겼으면 그만둡니다.
+  const saved = loadMyPlaces().some((item) => samePlace(item, place)); // 이미 저장했는지입니다.
+  elements.placeStar.textContent = saved ? "★" : "☆"; // 저장했으면 꽉 찬 별입니다.
+  elements.placeStar.classList.toggle("on", saved); // 색을 바꾸는 class입니다.
+  elements.placeStar.setAttribute("aria-pressed", String(saved)); // 눌림 상태입니다.
+  elements.placeStar.setAttribute("aria-label", saved ? "자주 찾는 도시에서 빼기" : "이 장소를 자주 찾는 도시에 저장"); // 버튼 설명입니다.
+} // ☆ 버튼 함수를 마칩니다.
+elements.placeStar.addEventListener("click", () => { // ☆ 버튼을 누르면
+  const place = appState.shownPlace; // 지금 보는 장소입니다.
+  if (!place) return; // 장소가 없으면 그만둡니다.
+  const list = loadMyPlaces(); // 지금 목록입니다.
+  const index = list.findIndex((item) => samePlace(item, place)); // 목록에서 몇 번째인지입니다.
+  if (index >= 0) list.splice(index, 1); // 있으면 뺍니다.
+  else list.unshift(place); // 없으면 맨 앞에 넣습니다.
+  try { localStorage.setItem(MY_PLACES_KEY, JSON.stringify(list.slice(0, 8))); } catch (error) { /* 저장하지 못해도 화면은 그대로입니다. */ } // 8곳까지 저장합니다.
+  renderMyPlaces(); // 도시 버튼을 다시 그립니다.
+  updatePlaceStar(); // ☆ 모양을 바꿉니다.
+  elements.quickPlaces.querySelectorAll("button").forEach((button) => button.classList.toggle("active", samePlace(place, { latitude: Number(button.dataset.lat), longitude: Number(button.dataset.lon) }))); // 지금 도시 버튼을 강조합니다.
+}); // ☆ 버튼 이벤트를 마칩니다.
+renderMyPlaces(); // 처음 열 때 저장한 도시 버튼을 그립니다.
+
 requestCurrentLocation(); // 페이지에 처음 들어오면 현재 위치 날씨 확인을 시작합니다.

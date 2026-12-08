@@ -145,7 +145,7 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 .movie-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px 20px; } /* PC에서는 영화를 다섯 칸씩 놓습니다. */
 .movie-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; } /* 포스터와 글자를 세로로 놓고, 긴 이름 때문에 칸이 넓어지지 않게 합니다. */
 .poster-button { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; } /* 포스터를 누를 수 있는 버튼으로 만들고, 순위 변동 표시의 기준이 됩니다. */
-.rank-move { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px; background: #000000b3; font-size: 12px; font-weight: 800; } /* 포스터 오른쪽 위 순위 변동(▲▼ NEW) 표시입니다. */
+.rank-move { position: absolute; top: 50px; right: 10px; padding: 2px 8px; border-radius: 999px; background: #000000b3; font-size: 12px; font-weight: 800; } /* 포스터 오른쪽 위 순위 변동(▲▼ NEW) 표시입니다. */
 .rank-move.up { color: #ff7b84; } /* 순위가 오르면 빨간 계열입니다. */
 .rank-move.down { color: #7fb4ff; } /* 순위가 내리면 파란 계열입니다. */
 .rank-move.new { background: var(--accent); color: #ffffff; } /* 새로 들어온 영화는 빨간 바탕입니다. */
@@ -301,3 +301,11 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 /* ----- 짧은 알림 ----- */
 .toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px; background: #f3f3f6; color: #0e0e12; font-size: 14px; font-weight: 700; box-shadow: 0 10px 30px #00000080; opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity 0.25s, transform 0.25s; } /* 화면 아래 가운데에 뜨는 흰 알림입니다. (평소에는 숨김) */
 .toast.show { opacity: 1; transform: translate(-50%, 0); } /* show가 붙으면 위로 올라오며 보입니다. */
+
+/* ----- 찜한 영화 ----- */
+.movie-card { position: relative; } /* 하트 버튼을 포스터 위에 놓기 위한 기준입니다. */
+.like-button:not(.like-wide) { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #000000a6; color: #ffffff; font-size: 19px; line-height: 1; transition: transform 0.15s, color 0.15s; } /* 포스터 오른쪽 위 동그란 하트 버튼입니다. */
+.like-button:not(.like-wide):hover { transform: scale(1.08); } /* 마우스를 올리면 살짝 커집니다. */
+.like-button.on { color: var(--accent); } /* 찜한 영화는 빨간 하트입니다. */
+.like-button.like-wide.on { border-color: var(--accent); background: #ff4d5a1f; } /* 상세 창의 '찜함' 버튼은 빨간 테두리입니다. */
+.like-chip.active { border-color: var(--accent); color: #ffffff; background: var(--accent); } /* '찜한 영화'만 보기를 켜면 빨간 바탕입니다. */

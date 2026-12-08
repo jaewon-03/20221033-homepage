@@ -1,4 +1,4 @@
-// 별빛무비 기능: 바닐라 자바스크립트만 사용합니다. (외부 라이브러리 없음, 저장 기능 없음)
+// 별빛무비 기능: 바닐라 자바스크립트만 사용합니다. (외부 라이브러리 없음, 찜한 영화만 이 브라우저에 저장)
 // ----- 자료 기준 날짜 -----
 const CHART_DATE_TEXT = "2026년 11월 16일 CGV 무비차트 기준 (예매율·관람 등급)"; // 무비차트 숫자를 가져온 날짜와 출처입니다.
 const BOX_OFFICE_DATE_TEXT = "2026년 11월 15일(일) 기준 · 영화진흥위원회 통합전산망(KOBIS)"; // 박스오피스 숫자를 가져온 날짜와 출처입니다.
@@ -305,6 +305,49 @@ function compareMovies(first, second) { // first, second는 비교할 두 영화
 } // 정렬 비교 함수를 마칩니다.
 
 // 무비차트 그리기: 탭, 검색어, 등급, 정렬에 맞는 영화만 카드로 보여 줍니다.
+// ----- 찜한 영화 (보고 싶어요) -----
+const LIKE_KEY = "starlight-liked"; // 찜한 영화 이름을 저장하는 이름(localStorage)입니다.
+let likeOnly = false; // '찜한 영화'만 보기를 켰는지입니다.
+function loadLikes() { // 찜한 영화 이름 목록을 읽습니다.
+  try { const list = JSON.parse(localStorage.getItem(LIKE_KEY)); return Array.isArray(list) ? list : []; } catch (error) { return []; } // 못 읽으면 빈 목록입니다.
+} // 찜 읽기 함수를 마칩니다.
+function isLiked(movie) { // 이 영화를 찜했는지 확인합니다.
+  return loadLikes().includes(normalizeTitle(movie.title)); // 띄어쓰기·기호를 뺀 이름으로 비교합니다.
+} // 찜 확인 함수를 마칩니다.
+function toggleLike(movie) { // 찜하기·찜 취소를 바꿉니다.
+  const key = normalizeTitle(movie.title); // 저장할 이름입니다.
+  const list = loadLikes(); // 지금 목록입니다.
+  const liked = !list.includes(key); // 바꾼 뒤 찜 상태입니다.
+  const next = liked ? [key].concat(list).slice(0, 100) : list.filter((item) => item !== key); // 넣거나 뺍니다. (100편까지)
+  try { localStorage.setItem(LIKE_KEY, JSON.stringify(next)); } catch (error) { /* 저장하지 못해도 화면은 바뀝니다. */ } // 저장합니다.
+  showToast(liked ? `'${movie.title}' 찜했어요` : "찜을 취소했어요"); // 알려 줍니다.
+  return liked; // 바뀐 상태를 돌려줍니다.
+} // 찜 바꾸기 함수를 마칩니다.
+function likeButtonHtml(movie, extraClass) { // 하트 버튼 HTML을 만듭니다.
+  const liked = isLiked(movie); // 찜 상태입니다.
+  return `<button type="button" class="like-button ${extraClass}${liked ? " on" : ""}" data-like="${movie.id}" aria-pressed="${liked}" aria-label="${escapeHtml(movie.title)} ${liked ? "찜 취소" : "찜하기"}">${liked ? "♥" : "♡"}</button>`; // 찜했으면 꽉 찬 하트입니다.
+} // 하트 버튼 함수를 마칩니다.
+function handleLikeClick(event) { // 하트 버튼이나 '찜한 영화' 버튼을 누르면 실행합니다.
+  if (event.target.closest("#likeFilter")) { // '찜한 영화'만 보기 버튼이면
+    likeOnly = !likeOnly; // 켜고 끕니다.
+    event.target.closest("#likeFilter").classList.toggle("active", likeOnly); // 버튼을 강조합니다.
+    event.target.closest("#likeFilter").setAttribute("aria-pressed", String(likeOnly)); // 화면 읽기 프로그램에도 알립니다.
+    renderChart(); // 목록을 다시 그립니다.
+    return; // 마칩니다.
+  } // 찜 보기 처리를 마칩니다.
+  const button = event.target.closest("[data-like]"); // 누른 하트 버튼입니다.
+  if (!button) return; // 하트가 아니면 그만둡니다.
+  const movie = movies.find((item) => item.id === Number(button.dataset.like)); // 그 영화입니다.
+  if (!movie) return; // 영화를 못 찾으면 그만둡니다.
+  const liked = toggleLike(movie); // 찜 상태를 바꿉니다.
+  document.querySelectorAll(`[data-like="${movie.id}"]`).forEach((item) => { // 화면에 있는 이 영화의 하트를 모두 바꿉니다.
+    item.classList.toggle("on", liked); // 색을 바꿉니다.
+    item.setAttribute("aria-pressed", String(liked)); // 눌림 상태입니다.
+    item.textContent = item.classList.contains("like-wide") ? (liked ? "♥ 찜함" : "♡ 찜하기") : (liked ? "♥" : "♡"); // 하트 모양(긴 버튼은 글자도)을 바꿉니다.
+  }); // 하트 바꾸기를 마칩니다.
+  if (likeOnly && !liked) renderChart(); // '찜한 영화'만 보는 중에 취소했으면 목록에서 뺍니다.
+} // 찜 버튼 처리 함수를 마칩니다.
+
 function renderChart() { // 탭·검색·정렬·등급이 바뀔 때마다 실행합니다.
   const keyword = movieSearch.value.trim().replace(/\s/g, ""); // 검색어에서 띄어쓰기를 모두 뺍니다. ('라라 랜드'도 찾게)
   const shownMovies = movies.filter((movie) => { // 조건에 맞는 영화만 고릅니다.
@@ -312,11 +355,12 @@ function renderChart() { // 탭·검색·정렬·등급이 바뀔 때마다 실�
     const matchAge = currentAge === "all" || movie.age === currentAge; // 고른 등급인지 확인합니다.
     const matchKeyword = movie.title.replace(/\s/g, "").includes(keyword); // 이름에 검색어가 들어 있는지 확인합니다.
     const matchPeriod = isInPeriod(movie); // 고른 개봉 시기(최근 1개월·3개월) 안에 개봉했는지 확인합니다.
-    return matchStatus && matchAge && matchKeyword && matchPeriod; // 네 조건을 모두 만족해야 보여 줍니다.
+    const matchLike = !likeOnly || isLiked(movie); // '찜한 영화'만 보기면 찜한 영화인지 확인합니다.
+    return matchStatus && matchAge && matchKeyword && matchPeriod && matchLike; // 다섯 조건을 모두 만족해야 보여 줍니다.
   }).sort(compareMovies); // 고른 정렬 방식으로 줄을 세웁니다.
   resultCount.textContent = `${shownMovies.length}편`; // 몇 편인지 씁니다.
   if (shownMovies.length === 0) { // 맞는 영화가 없으면
-    movieList.innerHTML = `<p class="empty-message">조건에 맞는 영화가 없어요. 검색어나 등급을 바꿔 보세요.</p>`; // 안내 글을 보여 줍니다.
+    movieList.innerHTML = likeOnly ? `<p class="empty-message">이 탭에 찜한 영화가 없어요. 포스터의 ♡를 눌러 찜해 보세요.</p>` : `<p class="empty-message">조건에 맞는 영화가 없어요. 검색어나 등급을 바꿔 보세요.</p>`; // 안내 글을 보여 줍니다.
     return; // 카드는 만들지 않습니다.
   } // 결과 없음 처리를 마칩니다.
   movieList.innerHTML = shownMovies.map((movie) => { // 영화마다 카드 HTML을 만들어 이어 붙입니다.
@@ -332,7 +376,7 @@ function renderChart() { // 탭·검색·정렬·등급이 바뀔 때마다 실�
     else if (liveChart && movie.status === "now" && movie.rankMove > 0) moveHtml = `<span class="rank-move up">▲${movie.rankMove}</span>`; // 순위가 오른 영화입니다.
     else if (liveChart && movie.status === "now" && movie.rankMove < 0) moveHtml = `<span class="rank-move down">▼${-movie.rankMove}</span>`; // 순위가 내린 영화입니다.
     return `<article class="movie-card"> <!-- 영화 카드 하나를 시작합니다. -->
-      <button class="poster-button" type="button" data-detail="${movie.id}" aria-label="${escapeHtml(movie.title)} 상세정보">${makePosterHtml(movie, rankText)}${moveHtml}</button> <!-- 포스터를 누르면 상세 창이 열립니다. -->
+      <button class="poster-button" type="button" data-detail="${movie.id}" aria-label="${escapeHtml(movie.title)} 상세정보">${makePosterHtml(movie, rankText)}${moveHtml}</button>${likeButtonHtml(movie, "")} <!-- 포스터를 누르면 상세 창이 열리고, 오른쪽 위 하트로 찜합니다. -->
       <p class="movie-name">${makeAgeBadge(movie.age)}<span>${escapeHtml(movie.title)}</span></p> <!-- 관람 등급과 영화 이름입니다. -->
       <p class="movie-info">${infoLine}</p> <!-- 예매율·누적 관객·개봉일 정보 줄입니다. -->
       <div class="card-links"><a href="${CGV_SEARCH_URL}" target="_blank" rel="noopener" data-cgv-title="${escapeHtml(movie.title)}">CGV ↗</a><a href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스 ↗</a></div> <!-- 극장 예매 링크 두 개입니다. -->
@@ -567,7 +611,7 @@ function openMovieDialog(movieId) { // movieId는 영화 번호입니다.
   if (movie.audience > 0) rows.push(["누적 관객", formatAudience(movie.audience)]); // 관객 자료가 있으면 누적 관객 줄을 더합니다.
   if (boxItem) rows.push([BOX_TYPES[boxType].title.replace(" 박스오피스", " 순위"), `${boxItem.rank}위 (${BOX_TYPES[boxType].audienceLabel} ${boxItem.dayAudience.toLocaleString("ko-KR")}명)`]); // 박스오피스에 있으면 순위 줄을 더합니다. (일별·주간·주말에 맞게)
   document.getElementById("dialogTable").innerHTML = rows.map(([name, value]) => `<tr><th>${name}</th><td>${value}</td></tr>`).join(""); // 정보 표를 채웁니다.
-  document.getElementById("dialogLinks").innerHTML = `<a class="button primary" href="${CGV_SEARCH_URL}" target="_blank" rel="noopener" data-cgv-title="${escapeHtml(movie.title)}">CGV에서 예매 ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스에서 예매 ↗</a>`; // 극장 예매 링크를 넣습니다.
+  document.getElementById("dialogLinks").innerHTML = likeButtonHtml(movie, "button like-wide").replace(/>[♥♡]</, isLiked(movie) ? ">♥ 찜함<" : ">♡ 찜하기<") + `<a class="button primary" href="${CGV_SEARCH_URL}" target="_blank" rel="noopener" data-cgv-title="${escapeHtml(movie.title)}">CGV에서 예매 ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스에서 예매 ↗</a>`; // 극장 예매 링크를 넣습니다.
   loadWikiSummary(movie); // 위키백과 소개 글을 불러옵니다.
   loadKobisInfo(movie); // 영화진흥위원회에서 감독·출연·장르를 불러옵니다. (키가 있을 때만)
   movieDialog.showModal(); // 상세 창을 화면 가운데에 띄웁니다.
@@ -825,6 +869,7 @@ periodSelect.addEventListener("change", renderChart); // 개봉 시기를 바꾸
 ageFilter.addEventListener("click", changeAge); // 등급 버튼을 누르면 목록을 거릅니다.
 document.addEventListener("click", handleDetailClick); // 페이지 어디서든 상세 버튼을 누르면 상세 창을 엽니다.
 document.addEventListener("click", handleCgvClick); // CGV 예매 링크를 누르면 영화 이름을 복사합니다.
+document.addEventListener("click", handleLikeClick); // 하트나 '찜한 영화' 버튼을 누르면 찜을 바꾸거나 거릅니다.
 document.querySelectorAll(".box-tab").forEach((tab) => tab.addEventListener("click", () => loadBoxOffice(tab.dataset.box))); // 어제·지난주·지난 주말 버튼을 누르면 그 순위를 불러옵니다.
 document.getElementById("dialogClose").addEventListener("click", () => movieDialog.close()); // 닫기 버튼을 누르면 상세 창을 닫습니다.
 movieDialog.addEventListener("click", (event) => { if (event.target === movieDialog) movieDialog.close(); }); // 창 바깥 어두운 곳을 누르면 상세 창을 닫습니다.

@@ -488,8 +488,40 @@ function renderStats() { // 첫 화면의 요약 숫자를 그립니다.
   ].join(""); // 칸들을 이어 붙입니다.
 } // 요약 숫자 함수를 마칩니다.
 
+// ===== 저장한 곳 =====
+const SAVED_KEY = "gg-tour-saved"; // 저장한 곳을 기억하는 이름(localStorage)입니다.
+function loadSaved() { // 저장한 곳 목록을 읽습니다.
+  try { const list = JSON.parse(localStorage.getItem(SAVED_KEY)); return Array.isArray(list) ? list : []; } catch (error) { return []; } // 못 읽으면 빈 목록입니다.
+} // 읽기 함수를 마칩니다.
+function isSavedPlace(id) { // 이 장소를 저장했는지 확인합니다.
+  return loadSaved().some((item) => item.id === id); // 목록에 있으면 true입니다.
+} // 확인 함수를 마칩니다.
+function saveButtonHtml(item) { // 상세 창의 저장 버튼 HTML입니다.
+  const saved = isSavedPlace(item.id); // 저장 상태입니다.
+  return `<button type="button" class="action save-action${saved ? " on" : ""}" data-save="${escapeHtml(item.id)}" aria-pressed="${saved}">${saved ? "♥ 저장됨" : "♡ 저장"}</button>`; // 저장했으면 꽉 찬 하트입니다.
+} // 저장 버튼 함수를 마칩니다.
+function toggleSavedPlace(id) { // 저장하기·저장 취소를 바꿉니다.
+  const item = itemIndex.get(id); // 장소 정보입니다.
+  if (!item) return; // 못 찾으면 그만둡니다.
+  const list = loadSaved(); // 지금 목록입니다.
+  const index = list.findIndex((saved) => saved.id === id); // 목록에서 몇 번째인지입니다.
+  if (index >= 0) list.splice(index, 1); // 있으면 뺍니다.
+  else list.unshift(JSON.parse(JSON.stringify(item))); // 없으면 장소 정보를 통째로 맨 앞에 넣습니다. (자료를 다시 받지 않아도 열 수 있게)
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 30))); } catch (error) { /* 저장하지 못해도 화면은 바뀝니다. */ } // 30곳까지 저장합니다.
+  document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach((button) => { button.outerHTML = saveButtonHtml(item); }); // 상세 창 버튼 모양을 바꿉니다.
+  renderSaved(); // 저장한 곳 구역을 다시 그립니다.
+} // 저장 바꾸기 함수를 마칩니다.
+function renderSaved() { // 저장한 곳 구역을 그립니다.
+  const list = loadSaved(); // 저장한 곳입니다.
+  rememberItems(list); // 상세 창에서 찾을 수 있게 기억합니다. (자료를 아직 못 받았어도 열림)
+  document.getElementById("saved").hidden = list.length === 0; // 저장한 곳이 없으면 구역을 숨깁니다.
+  document.getElementById("savedDesc").textContent = `상세 창에서 ♡ 저장을 누른 ${list.length}곳이에요. 이 브라우저에만 저장돼요.`; // 개수를 알려 줍니다.
+  document.getElementById("savedGrid").innerHTML = list.map((item) => (item.begin ? eventCardHtml(item) : item.kind ? stayCardHtml(item) : placeCardHtml(item))).join(""); // 종류에 맞는 카드로 그립니다.
+} // 저장한 곳 그리기 함수를 마칩니다.
+
 function renderAll() { // 모든 구역을 다시 그립니다.
   renderStats(); // 요약 숫자를 그립니다.
+  renderSaved(); // 저장한 곳을 그립니다.
   renderThemes(); // 테마 카드를 그립니다.
   renderPlaces(); // 관광지를 그립니다.
   renderEvents(); // 행사를 그립니다.
@@ -533,6 +565,7 @@ function openDetail(id) { // 카드를 누르면 상세 정보 창을 엽니다.
     infoRow("ℹ️", "정보", escapeHtml(item.info)) + // 추가 정보입니다.
     `</dl>` + // 정보 목록을 마칩니다.
     `<div class="detail-actions" id="detailActions">` + // 버튼 줄을 시작합니다.
+    saveButtonHtml(item) + // ♡ 저장 버튼입니다.
     (!item.category ? `<a class="action primary" href="${kakaoSearchUrl(item)}" target="_blank" rel="noopener">📷 카카오맵에서 사진·리뷰 보기</a>` : "") + // 행사가 아니면 카카오맵 장소 검색(사진·리뷰)으로 연결합니다.
     (item.address || item.lat || item.place ? `<a class="action${item.category ? " primary" : ""}" href="${kakaoMapUrl(item)}" target="_blank" rel="noopener">🗺️ 지도</a>` : "") + // 지도 버튼입니다.
     (route ? `<a class="action" href="${route}" target="_blank" rel="noopener">🧭 길찾기</a>` : "") + // 길찾기 버튼입니다.
@@ -757,6 +790,8 @@ keywordInput.addEventListener("search", () => { // 검색어 칸의 ✕(지우�
 }); // 지우기 처리를 마칩니다.
 
 document.addEventListener("click", (event) => { // 페이지의 클릭을 한곳에서 처리합니다.
+  const saveButton = event.target.closest("[data-save]"); // ♡ 저장 버튼을 눌렀는지 확인합니다.
+  if (saveButton) { toggleSavedPlace(saveButton.dataset.save); return; } // 저장하거나 뺍니다.
   const card = event.target.closest("[data-id]"); // 카드를 눌렀는지 확인합니다.
   if (card) { openDetail(card.dataset.id); return; } // 카드면 상세 창을 엽니다.
   if (event.target.closest("[data-clear-theme]")) { selectTheme(""); return; } // 테마 해제 버튼입니다.

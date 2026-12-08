@@ -374,3 +374,13 @@ body[data-sky="night"] { background-image: linear-gradient(#dde2f0, var(--page) 
   .weekly-card .week-row { grid-template-columns: 80px 36px 64px 44px minmax(0, 1fr) 44px; gap: 12px; } /* 주간 날씨 줄 칸을 넓힙니다. */
   .empty-state { min-height: 360px; } /* 날씨가 없을 때 안내 칸도 넓은 화면에 맞춥니다. */
 } /* PC 넓은 화면 설정을 마칩니다. */
+
+/* ===== 내 도시 저장(☆) ===== */
+.now-card > .place-star { position: absolute; top: 18px; right: 18px; z-index: 2; width: 40px; height: 40px; padding: 0; border: 1px solid #ffffff59; border-radius: 50%; background: #ffffff1f; color: #ffffff; font-size: 20px; line-height: 1; transition: transform 0.15s, background 0.15s; } /* 대표 카드 오른쪽 위 동그란 별 버튼입니다. */
+.now-card > .place-star:hover { background: #ffffff38; } /* 마우스를 올리면 조금 밝게 합니다. */
+.now-card > .place-star:active { transform: scale(0.92); } /* 누르는 순간 살짝 작아집니다. */
+.now-card > .place-star.on { border-color: #fde68a; color: #fde047; } /* 저장한 장소는 노란 별입니다. */
+.now-card > .place-star[hidden] { display: none; } /* 숨길 때는 자리를 차지하지 않게 합니다. */
+.place-label { padding-right: 48px; } /* 긴 장소 이름이 별 버튼과 겹치지 않게 합니다. */
+.quick-places button.mine { border-color: #fcd34d; color: #92400e; background: #fffbeb; } /* 내가 저장한 도시 버튼은 노란 빛으로 구분합니다. */
+.quick-places button.mine.active { border-color: var(--ink); background: var(--ink); color: #ffffff; } /* 지금 보는 내 도시는 다른 버튼처럼 검게 강조합니다. */

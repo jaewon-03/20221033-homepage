@@ -591,3 +591,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(91, 140, 255, 0.
 @media (prefers-reduced-motion: reduce) { /* 운영체제에서 움직임 줄이기를 켰을 때입니다. */
   *, *::before, *::after { animation: none !important; transition: none !important; } /* 모든 움직임을 끕니다. */
 } /* 움직임 설정을 마칩니다. */
+
+/* ===== 내 정류소(즐겨찾기) ===== */
+.board-actions { display: flex; flex: none; align-items: center; gap: 8px; } /* ☆ 버튼과 새로고침 버튼을 나란히 놓습니다. */
+.star-button { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; transition: transform 0.15s, color 0.15s, border-color 0.15s; } /* 동그란 별 버튼입니다. */
+.star-button:hover:not(:disabled) { border-color: #f5b301; color: #f5b301; } /* 마우스를 올리면 노란색입니다. */
+.star-button:active:not(:disabled) { transform: scale(0.92); } /* 누르는 순간 살짝 작아집니다. */
+.star-button.on { border-color: #f5b301; background: #fff6d6; color: #e0a100; } /* 저장된 정류소는 노란 별입니다. */
+.star-button:disabled { opacity: 0.4; cursor: default; } /* 정류소를 고르기 전에는 흐리게 합니다. */
+.stop-button.saved .stop-name::before { content: "★ "; color: #e0a100; } /* 내 정류소 이름 앞에 노란 별을 붙입니다. */
+.list-hint { font-weight: 500; } /* 목록 제목 옆 안내 글은 조금 가늘게 합니다. */
+@media (prefers-color-scheme: dark) { .star-button.on { background: #3a3110; } } /* 다크 모드에서는 별 버튼 바탕을 어둡게 합니다. */
+@media (max-width: 559px) { .list-hint { display: none; } } /* 폰에서는 안내 글을 숨깁니다. */

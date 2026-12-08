@@ -292,3 +292,5 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 20px; } /* 본문 폭�
 @media (prefers-reduced-motion: reduce) { /* 움직임 줄이기를 켠 사용자에게는 */
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } /* 애니메이션을 끕니다. */
 } /* 움직임 줄이기를 마칩니다. */
+.save-action.on { border-color: #f43f5e; color: #e11d48; } /* 저장한 곳의 '♥ 저장됨' 버튼은 빨간색입니다. */
+[data-theme="dark"] .save-action.on { color: #fb7185; } /* 다크 모드에서는 밝은 빨간색입니다. */

@@ -70,6 +70,8 @@ const board = document.querySelector("#board"); // 도착 정보 카드입니다
 const stationName = document.querySelector("#stationName"); // 정류소 이름 제목입니다.
 const stationInfo = document.querySelector("#stationInfo"); // 정류소 번호·방면 설명입니다.
 const refreshButton = document.querySelector("#refreshButton"); // 새로고침 버튼입니다.
+const starButton = document.querySelector("#starButton"); // 즐겨찾기(☆) 버튼입니다.
+const SAVED_KEY = "gg-bus-saved"; // 내 정류소를 저장하는 이름(localStorage)입니다.
 const ringBar = document.querySelector("#ringBar"); // 남은 시간 원 테두리입니다.
 const routeFilter = document.querySelector("#routeFilter"); // 노선 번호 찾기 칸 묶음입니다.
 const routeInput = document.querySelector("#routeInput"); // 노선 번호 찾기 입력칸입니다.
@@ -163,8 +165,52 @@ function makeStopButton(stop) { // stop은 정류소 정보입니다. 버튼 HTM
   ].join(""); // 조각을 이어 붙여 돌려줍니다.
 } // 정류소 버튼 함수를 마칩니다.
 
+// ===== 내 정류소(즐겨찾기) =====
+function loadSavedStops() { // 저장해 둔 내 정류소 목록을 읽습니다.
+  try { // 저장 공간을 못 쓰는 브라우저도 있어서 감쌉니다.
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY)); // 저장된 글자를 목록으로 바꿉니다.
+    return Array.isArray(list) ? list : []; // 목록이 아니면 빈 목록입니다.
+  } catch (error) { // 읽지 못하면
+    return []; // 빈 목록입니다.
+  } // 오류 처리를 마칩니다.
+} // 내 정류소 읽기 함수를 마칩니다.
+
+function saveSavedStops(list) { // 내 정류소 목록을 저장합니다.
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (error) { /* 저장하지 못해도 지금 화면은 바뀝니다. */ } // 글자로 바꿔 저장합니다.
+} // 내 정류소 저장 함수를 마칩니다.
+
+function isSaved(id) { // 이 정류소가 내 정류소인지 확인합니다.
+  return loadSavedStops().some((stop) => stop.id === id); // 목록에 있으면 true입니다.
+} // 확인 함수를 마칩니다.
+
+function allMyStops() { // 화면에 보여 줄 자주 쓰는 정류소입니다. (내 정류소가 먼저, 그다음 기본 정류소)
+  const saved = loadSavedStops(); // 내 정류소입니다.
+  return saved.concat(STOPS.filter((stop) => !saved.some((item) => item.id === stop.id))); // 겹치지 않게 기본 정류소를 뒤에 붙입니다.
+} // 자주 쓰는 정류소 함수를 마칩니다.
+
+function updateStarButton() { // ☆ 버튼 모양을 지금 정류소에 맞춥니다.
+  const saved = currentStation !== null && isSaved(currentStation.id); // 지금 정류소가 저장돼 있는지입니다.
+  starButton.disabled = currentStation === null; // 정류소를 고르기 전에는 누를 수 없습니다.
+  starButton.textContent = saved ? "★" : "☆"; // 저장돼 있으면 꽉 찬 별입니다.
+  starButton.classList.toggle("on", saved); // 색을 바꾸는 class입니다.
+  starButton.setAttribute("aria-pressed", String(saved)); // 화면 읽기 프로그램에도 알려 줍니다.
+  starButton.setAttribute("aria-label", saved ? "내 정류소에서 빼기" : "내 정류소로 저장"); // 버튼 설명입니다.
+} // ☆ 버튼 함수를 마칩니다.
+
+function toggleSaved() { // ☆ 버튼을 누르면 지금 정류소를 저장하거나 뺍니다.
+  if (!currentStation) return; // 정류소가 없으면 아무것도 하지 않습니다.
+  const list = loadSavedStops(); // 지금 목록입니다.
+  const index = list.findIndex((stop) => stop.id === currentStation.id); // 목록에서 몇 번째인지 찾습니다.
+  if (index >= 0) list.splice(index, 1); // 있으면 뺍니다.
+  else list.unshift({ id: currentStation.id, name: currentStation.name, number: currentStation.number || "", way: currentStation.way || "" }); // 없으면 맨 앞에 넣습니다. (거리는 저장하지 않음)
+  saveSavedStops(list.slice(0, 12)); // 12개까지만 저장합니다.
+  renderStops(); // 자주 쓰는 정류소를 다시 그립니다.
+  markActiveStop(); // 고른 표시를 다시 붙입니다.
+  updateStarButton(); // ☆ 모양을 바꿉니다.
+} // 저장·빼기 함수를 마칩니다.
+
 function renderStops() { // 자주 쓰는 정류소 버튼을 그립니다.
-  stopList.innerHTML = STOPS.map(makeStopButton).join(""); // 정류소마다 버튼을 만들어 한 번에 넣습니다.
+  stopList.innerHTML = allMyStops().map((stop) => makeStopButton(stop).replace('class="stop-button"', isSaved(stop.id) ? 'class="stop-button saved"' : 'class="stop-button"')).join(""); // 내 정류소에는 saved class(★ 표시)를 붙여 그립니다.
 } // 자주 쓰는 정류소 그리기를 마칩니다.
 
 function markActiveStop() { // 지금 고른 정류소 버튼에만 active 표시를 붙입니다.
@@ -199,6 +245,7 @@ function selectStation(station, fromUser) { // station은 고른 정류소, from
   const label = station.number ? `정류소 번호 ${station.number}` : `정류소 ID ${station.id}`; // 번호가 있으면 번호, 없으면 ID를 씁니다.
   stationInfo.textContent = station.way ? `${label} · ${station.way}` : label; // 방면(지역)이 있으면 함께 보여 줍니다.
   refreshButton.disabled = false; // 새로고침 버튼을 쓸 수 있게 합니다.
+  updateStarButton(); // ☆ 버튼을 이 정류소에 맞춥니다.
   saveStationToUrl(station); // 주소에 정류소를 남깁니다.
   routeInput.value = ""; // 노선 찾기 칸을 비웁니다.
   routeFilter.hidden = true; // 목록이 오기 전까지 노선 찾기 칸을 숨깁니다.
@@ -669,7 +716,7 @@ function drawRing() { // 남은 시간만큼 원 테두리를 그립니다.
 picker.addEventListener("click", (event) => { // 정류소 찾기 카드 안을 누르면
   const button = event.target.closest(".stop-button"); // 누른 곳에서 가장 가까운 정류소 버튼을 찾습니다.
   if (!button) return; // 정류소 버튼이 아니면 무시합니다.
-  const stop = searchStops.find((item) => item.id === button.dataset.id) || STOPS.find((item) => item.id === button.dataset.id); // 검색 결과나 자주 쓰는 정류소에서 정보를 찾습니다.
+  const stop = searchStops.find((item) => item.id === button.dataset.id) || allMyStops().find((item) => item.id === button.dataset.id); // 검색 결과나 자주 쓰는 정류소에서 정보를 찾습니다.
   if (stop) selectStation(stop, true); // 그 정류소를 고릅니다.
 }); // 정류소 버튼 이벤트를 마칩니다.
 
@@ -700,6 +747,7 @@ nearbyButton.addEventListener("click", findNearbyStations); // 내 주변 버튼
 clearSearch.addEventListener("click", closeSearch); // 닫기를 누르면 검색 결과를 닫습니다.
 routeInput.addEventListener("input", applyRouteFilter); // 노선 번호를 쓸 때마다 목록을 걸러 줍니다.
 refreshButton.addEventListener("click", () => loadArrivals(false)); // 새로고침 버튼을 누르면 바로 다시 불러옵니다.
+starButton.addEventListener("click", toggleSaved); // ☆ 버튼을 누르면 내 정류소로 저장하거나 뺍니다.
 busList.addEventListener("click", (event) => { // 도착 목록 안을 누르면
   const button = event.target.closest(".route-open"); // 누른 곳에서 노선 번호 버튼을 찾습니다.
   if (button && hasApiKey()) openRoute(button); // 찾았고 키가 있으면 노선 창을 엽니다.
@@ -718,8 +766,8 @@ renderStops(); // 자주 쓰는 정류소 버튼을 그립니다.
 const startParams = new URLSearchParams(location.search); // 주소의 ?station=… 부분을 읽습니다.
 const startId = startParams.get("station"); // 주소에 있는 정류소 ID입니다.
 if (startId && /^\d{9}$/.test(startId)) { // 올바른 정류소 ID가 있으면
-  const preset = STOPS.find((stop) => stop.id === startId); // 자주 쓰는 정류소인지 봅니다.
+  const preset = allMyStops().find((stop) => stop.id === startId); // 내 정류소나 자주 쓰는 정류소인지 봅니다.
   selectStation(preset || { id: startId, name: startParams.get("name") || `정류소 ${startId}`, number: startParams.get("no") || "", way: startParams.get("way") || "" }, false); // 그 정류소를 바로 엽니다.
 } else { // 주소에 정류소가 없으면
-  selectStation(STOPS[0], false); // 첫 번째 정류소(장안대학, 수원 방면)를 바로 보여 줍니다.
+  selectStation(allMyStops()[0], false); // 첫 번째 정류소(내 정류소가 있으면 그것, 없으면 장안대학 수원 방면)를 바로 보여 줍니다.
 } // 처음 시작을 마칩니다.
