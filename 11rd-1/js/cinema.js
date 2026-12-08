@@ -4,6 +4,7 @@ const CHART_DATE_TEXT = "2026년 11월 16일 CGV 무비차트 기준 (예매율�
 const BOX_OFFICE_DATE_TEXT = "2026년 11월 15일(일) 기준 · 영화진흥위원회 통합전산망(KOBIS)"; // 박스오피스 숫자를 가져온 날짜와 출처입니다.
 const RECENT_DATE_TEXT = "2026년 8월 16일 ~ 11월 15일 기간별 박스오피스 기준 · 영화진흥위원회(KOBIS), 관객 많은 순"; // 최근 개봉작 숫자를 가져온 기간과 출처입니다.
 const CGV_CHART_URL = "https://cgv.co.kr/cnm/cgvChart/movieChart"; // CGV 무비차트 주소입니다. (영화마다 예매 버튼이 있습니다)
+const CGV_SEARCH_URL = "https://cgv.co.kr/tme/itgrSrch"; // CGV 통합 검색 주소입니다. (주소로 검색어를 넘길 수 없어서, 누를 때 영화 이름을 복사해 둡니다)
 const MEGABOX_SEARCH_URL = "https://www.megabox.co.kr/movie?searchText="; // 메가박스 영화 검색 주소입니다. 뒤에 영화 이름을 붙이면 그 영화가 나옵니다.
 const WIKI_SUMMARY_URL = "https://ko.wikipedia.org/api/rest_v1/page/summary/"; // 위키백과 공개 API 주소입니다. (키·회원가입 없이 무료)
 const EN_WIKI_API_URL = "https://en.wikipedia.org/w/api.php"; // 영어 위키백과 공개 API 주소입니다. (포스터 사진용, 키·회원가입 없이 무료)
@@ -259,7 +260,7 @@ function renderHero(heroItems) { // heroItems는 { movie, rankText, stats } 목�
       <p class="hero-rank">${rankText}</p> <!-- 몇 위인지 보여 줍니다. -->
       ${makeAgeBadge(movie.age)}<h2>${escapeHtml(movie.title)}</h2> <!-- 등급과 제목입니다. -->
       <ul class="hero-stats">${stats.map((text) => `<li>${text}</li>`).join("")}</ul> <!-- 알약 모양 정보 3개입니다. -->
-      <div class="hero-buttons"><button class="button primary" type="button" data-detail="${movie.id}">상세정보</button><a class="button" href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV<span class="long-label"> 예매</span> ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스<span class="long-label"> 예매</span> ↗</a></div> <!-- 상세정보 버튼과 극장 예매 링크입니다. -->
+      <div class="hero-buttons"><button class="button primary" type="button" data-detail="${movie.id}">상세정보</button><a class="button" href="${CGV_SEARCH_URL}" target="_blank" rel="noopener" data-cgv-title="${escapeHtml(movie.title)}">CGV<span class="long-label"> 예매</span> ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스<span class="long-label"> 예매</span> ↗</a></div> <!-- 상세정보 버튼과 극장 예매 링크입니다. -->
     </div> <!-- 배너 글자 영역을 마칩니다. -->
     <div class="hero-poster" aria-hidden="true">${makePosterHtml(movie, "")}</div>`; // 오른쪽에 포스터를 넣고 배너 HTML을 마칩니다.
     heroSlides.append(slide); // 배너를 화면에 붙입니다.
@@ -334,7 +335,7 @@ function renderChart() { // 탭·검색·정렬·등급이 바뀔 때마다 실�
       <button class="poster-button" type="button" data-detail="${movie.id}" aria-label="${escapeHtml(movie.title)} 상세정보">${makePosterHtml(movie, rankText)}${moveHtml}</button> <!-- 포스터를 누르면 상세 창이 열립니다. -->
       <p class="movie-name">${makeAgeBadge(movie.age)}<span>${escapeHtml(movie.title)}</span></p> <!-- 관람 등급과 영화 이름입니다. -->
       <p class="movie-info">${infoLine}</p> <!-- 예매율·누적 관객·개봉일 정보 줄입니다. -->
-      <div class="card-links"><a href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV ↗</a><a href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스 ↗</a></div> <!-- 극장 예매 링크 두 개입니다. -->
+      <div class="card-links"><a href="${CGV_SEARCH_URL}" target="_blank" rel="noopener" data-cgv-title="${escapeHtml(movie.title)}">CGV ↗</a><a href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스 ↗</a></div> <!-- 극장 예매 링크 두 개입니다. -->
     </article>`; // 영화 카드를 마치고 HTML 글자로 돌려줍니다.
   }).join(""); // 카드 HTML들을 하나로 합쳐 화면에 넣습니다.
 } // 무비차트 그리기 함수를 마칩니다.
@@ -566,21 +567,51 @@ function openMovieDialog(movieId) { // movieId는 영화 번호입니다.
   if (movie.audience > 0) rows.push(["누적 관객", formatAudience(movie.audience)]); // 관객 자료가 있으면 누적 관객 줄을 더합니다.
   if (boxItem) rows.push([BOX_TYPES[boxType].title.replace(" 박스오피스", " 순위"), `${boxItem.rank}위 (${BOX_TYPES[boxType].audienceLabel} ${boxItem.dayAudience.toLocaleString("ko-KR")}명)`]); // 박스오피스에 있으면 순위 줄을 더합니다. (일별·주간·주말에 맞게)
   document.getElementById("dialogTable").innerHTML = rows.map(([name, value]) => `<tr><th>${name}</th><td>${value}</td></tr>`).join(""); // 정보 표를 채웁니다.
-  document.getElementById("dialogLinks").innerHTML = `<a class="button primary" href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV에서 예매 ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스에서 예매 ↗</a>`; // 극장 예매 링크를 넣습니다.
+  document.getElementById("dialogLinks").innerHTML = `<a class="button primary" href="${CGV_SEARCH_URL}" target="_blank" rel="noopener" data-cgv-title="${escapeHtml(movie.title)}">CGV에서 예매 ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스에서 예매 ↗</a>`; // 극장 예매 링크를 넣습니다.
   loadWikiSummary(movie); // 위키백과 소개 글을 불러옵니다.
   loadKobisInfo(movie); // 영화진흥위원회에서 감독·출연·장르를 불러옵니다. (키가 있을 때만)
   movieDialog.showModal(); // 상세 창을 화면 가운데에 띄웁니다.
 } // 상세 창 열기 함수를 마칩니다.
 
 // 위키백과 소개 불러오기: 공개 API로 영화 문서의 첫 문단을 가져와 보여 줍니다. (키·회원가입 없음)
-async function loadWikiSummary(movie) { // movie는 영화 정보입니다.
-  if (!movie.wiki && movie.overview) { // 위키백과 문서는 없지만 TMDB 한국어 줄거리가 있으면
+async function loadWikiSummary(movie) { // movie는 영화 정보입니다. (줄거리는 TMDB 한국어 줄거리를 먼저, 없으면 위키백과 소개)
+  if (tmdbKey && !movie.overview && !movie.tmdbChecked) { // TMDB 키가 있고 아직 이 영화 줄거리를 찾아보지 않았으면
+    wikiText.textContent = "줄거리를 불러오고 있어요…"; // 불러오는 중이라고 알려 줍니다.
+    movie.tmdbChecked = true; // 다시 열 때 또 요청하지 않게 표시합니다.
+    const posterUrl = await findTmdbPoster(movie).catch(() => null); // TMDB에서 이 영화를 찾습니다. (찾으면 movie.overview가 채워짐)
+    if (posterUrl && !movie.imageUrl) applyPosterImage(movie, posterUrl); // 포스터가 아직 없었으면 포스터도 붙입니다.
+    if (openedMovieId !== movie.id) return; // 기다리는 동안 다른 영화 창을 열었으면 그만둡니다.
+  } // TMDB 찾기를 마칩니다.
+  if (tmdbKey && !movie.overview && movie.tmdbId && !movie.wiki && movie.englishOverview === undefined) { // 한국어 줄거리도 위키백과도 없지만 TMDB에서 영화는 찾았으면
+    wikiText.textContent = "줄거리를 불러오고 있어요…"; // 불러오는 중이라고 알려 줍니다.
+    try { // 실패해도 창이 멈추지 않게 합니다.
+      const response = await fetch(`https://api.themoviedb.org/3/movie/${movie.tmdbId}?api_key=${tmdbKey}&language=en-US`); // 영어 줄거리를 요청합니다.
+      movie.englishOverview = response.ok ? (await response.json()).overview || "" : ""; // 영어 줄거리를 기억합니다. (없으면 빈 글자)
+    } catch (error) { // 요청이 실패하면
+      movie.englishOverview = ""; // 없는 것으로 기억합니다.
+    } // 오류 처리를 마칩니다.
+    if (openedMovieId !== movie.id) return; // 다른 영화 창을 열었으면 그만둡니다.
+  } // 영어 줄거리 받기를 마칩니다.
+  if (!movie.overview && !movie.wiki && movie.englishOverview) { // 영어 줄거리만 있으면
+    wikiText.textContent = movie.englishOverview; // 영어 줄거리를 보여 줍니다.
+    wikiText.insertAdjacentHTML("beforeend", ' <span class="muted-cell">(한국어 줄거리가 아직 없어 영어 줄거리를 보여 드려요 · TMDB)</span>'); // 왜 영어인지와 출처를 붙입니다.
+    return; // 마칩니다.
+  } // 영어 줄거리 처리를 마칩니다.
+  if (movie.overview) { // TMDB 한국어 줄거리가 있으면
     wikiText.textContent = movie.overview; // 줄거리를 보여 줍니다. (글자로만 넣습니다)
     wikiText.insertAdjacentHTML("beforeend", ' <span class="muted-cell">(줄거리: TMDB)</span>'); // 출처를 붙입니다.
+    if (movie.wiki) { // 위키백과 문서도 있으면
+      const wikiLink = document.createElement("a"); // '위키백과에서 더 보기' 링크를 만듭니다.
+      wikiLink.href = `https://ko.wikipedia.org/wiki/${encodeURIComponent(movie.wiki)}`; // 한국어 위키백과 문서 주소입니다.
+      wikiLink.target = "_blank"; // 새 탭에서 엽니다.
+      wikiLink.rel = "noopener"; // 새 탭이 이 페이지를 건드리지 못하게 합니다.
+      wikiLink.textContent = " 위키백과에서 더 보기 ↗"; // 링크 글자입니다.
+      wikiText.append(wikiLink); // 줄거리 뒤에 붙입니다.
+    } // 위키백과 링크를 마칩니다.
     return; // 마칩니다.
   } // TMDB 줄거리 처리를 마칩니다.
-  if (!movie.wiki) { // 연결할 위키백과 문서가 없으면
-    wikiText.textContent = "아직 위키백과에 이 영화 문서가 없어요. 극장 사이트에서 줄거리를 확인해 주세요."; // 안내 글을 보여 줍니다.
+  if (!movie.wiki) { // TMDB 줄거리도 위키백과 문서도 없으면
+    wikiText.textContent = "아직 줄거리 정보가 없어요. 극장 사이트에서 확인해 주세요."; // 안내 글을 보여 줍니다.
     return; // 요청하지 않고 마칩니다.
   } // 문서 없음 처리를 마칩니다.
   wikiText.textContent = "위키백과에서 소개를 불러오고 있어요…"; // 불러오는 중이라고 알려 줍니다.
@@ -600,6 +631,47 @@ async function loadWikiSummary(movie) { // movie는 영화 정보입니다.
     console.error(error); // 개발자 도구에 오류를 남깁니다.
   } // 오류 처리를 마칩니다.
 } // 위키백과 소개 함수를 마칩니다.
+
+// 짧은 알림: 화면 아래에 글자를 2.5초 동안 띄웁니다.
+let toastTimer = null; // 알림을 숨길 타이머입니다.
+function showToast(message) { // message는 보여 줄 글자입니다.
+  let toast = document.getElementById("toast"); // 알림 상자를 찾습니다.
+  if (!toast) { // 없으면 처음 한 번 만듭니다.
+    toast = document.createElement("div"); // 알림 상자를 만듭니다.
+    toast.id = "toast"; // CSS에서 찾을 이름입니다.
+    toast.className = "toast"; // 알림 모양 class입니다.
+    toast.setAttribute("role", "status"); // 스크린 리더가 읽어 주게 합니다.
+  } // 만들기를 마칩니다.
+  (movieDialog.open ? movieDialog : document.body).append(toast); // 상세 창이 열려 있으면 창 안에, 아니면 페이지에 붙입니다. (창 뒤에 가려지지 않게)
+  toast.textContent = message; // 글자를 넣습니다.
+  toast.classList.add("show"); // 보이게 합니다.
+  clearTimeout(toastTimer); // 이전 타이머를 멈춥니다.
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2500); // 2.5초 뒤 숨깁니다.
+} // 알림 함수를 마칩니다.
+
+// 글자 복사: 보이지 않는 입력칸에 글자를 넣고 복사합니다. (클릭하는 순간 바로 되고, 결과를 true/false로 돌려줍니다)
+function copyText(text) { // text는 복사할 글자입니다.
+  const box = document.createElement("textarea"); // 잠깐 쓸 입력칸을 만듭니다.
+  box.value = text; // 복사할 글자를 넣습니다.
+  box.setAttribute("readonly", ""); // 폰 키보드가 올라오지 않게 합니다.
+  box.style.cssText = "position:fixed; top:0; left:0; opacity:0;"; // 화면에 보이지 않게 합니다.
+  (movieDialog.open ? movieDialog : document.body).append(box); // 상세 창이 열려 있으면 창 안에 붙입니다. (창 밖은 선택이 안 됨)
+  box.select(); // 글자를 모두 선택합니다.
+  let copied = false; // 복사 성공 여부입니다.
+  try { copied = document.execCommand("copy"); } catch (error) { copied = false; } // 선택한 글자를 복사합니다.
+  box.remove(); // 입력칸을 지웁니다.
+  if (!copied && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); // 실패하면 새 방식으로 한 번 더 시도합니다.
+  return copied; // 결과를 돌려줍니다.
+} // 글자 복사 함수를 마칩니다.
+
+// CGV 버튼 처리: CGV는 주소로 영화를 바로 열 수 없어서, 누르면 영화 이름(부제 앞부분)을 복사하고 CGV 검색 화면을 엽니다.
+function handleCgvClick(event) { // event는 클릭 정보입니다.
+  const link = event.target.closest("[data-cgv-title]"); // 누른 곳에서 CGV 링크를 찾습니다.
+  if (!link) return; // CGV 링크가 아니면 그만둡니다.
+  const searchText = link.dataset.cgvTitle.split(/[:：]/)[0].trim(); // "헥스: 마녀왕국" → "헥스"처럼 부제를 뺍니다. (CGV는 전체 제목으로는 잘 못 찾음)
+  const copied = copyText(searchText); // 영화 이름을 복사합니다. (성공하면 true)
+  showToast(copied ? `'${searchText}' 복사됨 · CGV 검색칸에 붙여넣으세요` : `CGV에서 '${searchText}'을(를) 검색하세요`); // 복사 결과에 맞게 알려 줍니다. (링크는 그대로 새 탭으로 열림)
+} // CGV 버튼 처리 함수를 마칩니다.
 
 // 상세 버튼 처리: data-detail이 붙은 곳(포스터, 배너 버튼, 표 제목)을 누르면 상세 창을 엽니다.
 function handleDetailClick(event) { // event는 클릭 정보입니다.
@@ -656,6 +728,7 @@ async function findTmdbPoster(movie) { // movie는 영화 정보입니다.
   if (!best && movie.enName && movie.enName.includes(":")) best = await search(movie.enName.split(":")[0]); // 그래도 없으면 콜론 앞부분만으로 찾습니다. (": Director's Cut" 같은 부제를 빼고)
   if (!best) return null; // 없으면 null입니다.
   if (best.overview && !movie.overview) movie.overview = best.overview; // 한국어 줄거리를 기억합니다. (상세 창에서 씁니다)
+  movie.tmdbId = best.id; // TMDB 영화 번호를 기억합니다. (한국어 줄거리가 없을 때 영어 줄거리를 받으려고)
   return `https://image.tmdb.org/t/p/w342${best.poster_path}`; // 포스터 주소입니다. (폭 342px)
 } // TMDB 포스터 함수를 마칩니다.
 
@@ -751,6 +824,7 @@ sortSelect.addEventListener("change", renderChart); // 정렬을 바꾸면 목�
 periodSelect.addEventListener("change", renderChart); // 개봉 시기를 바꾸면 목록을 다시 거릅니다.
 ageFilter.addEventListener("click", changeAge); // 등급 버튼을 누르면 목록을 거릅니다.
 document.addEventListener("click", handleDetailClick); // 페이지 어디서든 상세 버튼을 누르면 상세 창을 엽니다.
+document.addEventListener("click", handleCgvClick); // CGV 예매 링크를 누르면 영화 이름을 복사합니다.
 document.querySelectorAll(".box-tab").forEach((tab) => tab.addEventListener("click", () => loadBoxOffice(tab.dataset.box))); // 어제·지난주·지난 주말 버튼을 누르면 그 순위를 불러옵니다.
 document.getElementById("dialogClose").addEventListener("click", () => movieDialog.close()); // 닫기 버튼을 누르면 상세 창을 닫습니다.
 movieDialog.addEventListener("click", (event) => { if (event.target === movieDialog) movieDialog.close(); }); // 창 바깥 어두운 곳을 누르면 상세 창을 닫습니다.

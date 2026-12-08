@@ -297,3 +297,7 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
   .dialog-body { grid-template-columns: 1fr; gap: 16px; } /* 포스터와 정보를 위아래로 쌓습니다. */
   .dialog-poster { width: 140px; } /* 상세 창 포스터를 작게 합니다. */
 } /* 폰 스타일을 마칩니다. */
+
+/* ----- 짧은 알림 ----- */
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px; background: #f3f3f6; color: #0e0e12; font-size: 14px; font-weight: 700; box-shadow: 0 10px 30px #00000080; opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity 0.25s, transform 0.25s; } /* 화면 아래 가운데에 뜨는 흰 알림입니다. (평소에는 숨김) */
+.toast.show { opacity: 1; transform: translate(-50%, 0); } /* show가 붙으면 위로 올라오며 보입니다. */
