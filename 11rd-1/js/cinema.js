@@ -630,15 +630,20 @@ async function fillMovieInfo(movie) { // movie는 영화 정보입니다.
   } // 오류 처리를 마칩니다.
 } // 영화 정보 더 받기 함수를 마칩니다.
 
-// TMDB에서 포스터 찾기: 한국어 제목으로 찾고, 개봉 연도가 가까운 영화의 포스터와 한국어 줄거리를 씁니다.
+// TMDB에서 포스터 찾기: 한국어 제목으로 먼저, 없으면 영어 제목으로 찾고, 연도가 맞는 영화의 포스터와 한국어 줄거리를 씁니다.
 async function findTmdbPoster(movie) { // movie는 영화 정보입니다.
   const year = Number(movie.prdtYear) || Number((movie.openDate || "").slice(0, 4)); // 비교할 연도입니다. (제작 연도, 없으면 개봉 연도. 재개봉 영화도 맞게)
-  const query = new URLSearchParams({ api_key: tmdbKey, query: movie.title.replace(/[│|]/g, " "), language: "ko-KR", region: "KR", include_adult: "false" }); // 검색 조건입니다.
-  const response = await fetch(`https://api.themoviedb.org/3/search/movie?${query}`); // TMDB 영화 검색입니다.
-  if (!response.ok) throw new Error(`TMDB 응답 오류 (${response.status})`); // 실패 응답이면 오류로 처리합니다.
-  const results = (await response.json()).results || []; // 검색 결과입니다.
   const yearOf = (item) => Number((item.release_date || "").slice(0, 4)); // 결과의 개봉 연도입니다.
-  const best = results.find((item) => item.poster_path && (!year || Math.abs(yearOf(item) - year) <= 1)) || (year ? null : results.find((item) => item.poster_path)); // 연도가 1년 안인 첫 결과를 고릅니다.
+  const search = async (text) => { // 제목 하나로 TMDB에서 찾는 작은 함수입니다.
+    const query = new URLSearchParams({ api_key: tmdbKey, query: text, language: "ko-KR", region: "KR", include_adult: "false" }); // 검색 조건입니다. (결과 글자는 한국어로)
+    const response = await fetch(`https://api.themoviedb.org/3/search/movie?${query}`); // TMDB 영화 검색입니다.
+    if (!response.ok) throw new Error(`TMDB 응답 오류 (${response.status})`); // 실패 응답이면 오류로 처리합니다.
+    const results = (await response.json()).results || []; // 검색 결과입니다.
+    return results.find((item) => item.poster_path && (!year || Math.abs(yearOf(item) - year) <= 1)) || (year ? null : results.find((item) => item.poster_path)); // 연도가 1년 안인 첫 결과입니다.
+  }; // 검색 함수를 마칩니다.
+  let best = await search(movie.title.replace(/[│|]/g, " ")); // 한국어 제목으로 찾습니다.
+  if (!best && movie.enName) best = await search(movie.enName); // 없으면 영어 제목으로 찾습니다. (재개봉 옛 영화 등)
+  if (!best && movie.enName && movie.enName.includes(":")) best = await search(movie.enName.split(":")[0]); // 그래도 없으면 콜론 앞부분만으로 찾습니다. (": Director's Cut" 같은 부제를 빼고)
   if (!best) return null; // 없으면 null입니다.
   if (best.overview && !movie.overview) movie.overview = best.overview; // 한국어 줄거리를 기억합니다. (상세 창에서 씁니다)
   return `https://image.tmdb.org/t/p/w342${best.poster_path}`; // 포스터 주소입니다. (폭 342px)
