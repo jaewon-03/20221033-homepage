@@ -69,28 +69,28 @@
 <div class="detail-item"><span class="detail-label">바람</span><strong id="wind-speed">-- km/h</strong></div> <!-- 풍속을 표시합니다. -->
 </div> <!-- 현재 상세 날씨를 마칩니다. -->
 </div> <!-- 현재 날씨 대표 카드를 마칩니다. -->
-<section class="info-card" aria-labelledby="tips-heading"> <!-- 오늘 날씨에 맞는 옷차림·우산·마스크 안내입니다. -->
+<section class="info-card tips-card" aria-labelledby="tips-heading"> <!-- 오늘 날씨에 맞는 옷차림·우산·마스크 안내입니다. -->
 <div class="card-heading"> <!-- 생활 팁 제목 줄입니다. -->
 <h3 id="tips-heading">오늘의 생활 팁</h3> <!-- 생활 팁 영역의 제목입니다. -->
 <p>날씨를 보고 골랐어요</p> <!-- 팁을 어떻게 골랐는지 알려 줍니다. -->
 </div> <!-- 생활 팁 제목 줄을 마칩니다. -->
 <ul class="tip-list" id="tip-list"></ul> <!-- 팁 목록을 JavaScript로 채웁니다. -->
 </section> <!-- 생활 팁을 마칩니다. -->
-<section class="info-card" aria-labelledby="hourly-heading"> <!-- 앞으로 24시간의 기온과 날씨를 시간 순서로 보여 줍니다. -->
+<section class="info-card hourly-card" aria-labelledby="hourly-heading"> <!-- 앞으로 24시간의 기온과 날씨를 시간 순서로 보여 줍니다. -->
 <div class="card-heading"> <!-- 시간대별 예보 제목과 범위를 한 줄에 놓습니다. -->
 <h3 id="hourly-heading">시간대별 날씨</h3> <!-- 시간별 예보 영역의 제목입니다. -->
 <p>앞으로 24시간</p> <!-- 시간별 예보의 범위를 알려 줍니다. (💧는 비 올 확률) -->
 </div> <!-- 시간대별 예보 제목 영역을 마칩니다. -->
 <div class="hourly-list" id="hourly-list" aria-label="오늘 시간대별 예보"></div> <!-- 시간별 칸을 JavaScript로 채웁니다. (옆으로 밀어서 봅니다) -->
 </section> <!-- 시간대별 예보를 마칩니다. -->
-<section class="info-card" aria-labelledby="weekly-heading"> <!-- 오늘부터 7일 동안의 날씨를 한 줄씩 보여 줍니다. -->
+<section class="info-card weekly-card" aria-labelledby="weekly-heading"> <!-- 오늘부터 7일 동안의 날씨를 한 줄씩 보여 줍니다. -->
 <div class="card-heading"> <!-- 주간 예보 제목 줄입니다. -->
 <h3 id="weekly-heading">주간 날씨</h3> <!-- 주간 예보 영역의 제목입니다. -->
 <p>7일 · 최저 / 최고</p> <!-- 주간 예보의 범위와 기온 순서를 알려 줍니다. -->
 </div> <!-- 주간 예보 제목 줄을 마칩니다. -->
 <ol class="weekly-list" id="weekly-list"></ol> <!-- 7일 예보를 JavaScript로 채웁니다. -->
 </section> <!-- 주간 예보를 마칩니다. -->
-<section class="info-card" aria-labelledby="air-heading"> <!-- 미세먼지·초미세먼지·자외선을 등급과 함께 보여 줍니다. -->
+<section class="info-card air-card" aria-labelledby="air-heading"> <!-- 미세먼지·초미세먼지·자외선을 등급과 함께 보여 줍니다. -->
 <div class="card-heading"> <!-- 대기질 제목 줄입니다. -->
 <h3 id="air-heading">미세먼지 · 자외선</h3> <!-- 대기질 영역의 제목입니다. -->
 <p>지금 · 예측값</p> <!-- 관측소 측정값이 아니라 예측값이라는 걸 알려 줍니다. -->
@@ -102,7 +102,7 @@
 </div> <!-- 대기질 세 칸을 마칩니다. -->
 <p class="air-note">미세먼지 단위는 ㎍/㎥이고, 등급은 환경부 기준이에요.</p> <!-- 단위와 등급 기준을 알려 줍니다. -->
 </section> <!-- 대기질을 마칩니다. -->
-<section class="info-card" aria-labelledby="daily-heading"> <!-- 오늘의 대표 날씨와 해 뜨고 지는 시각을 표시합니다. -->
+<section class="info-card daily-card" aria-labelledby="daily-heading"> <!-- 오늘의 대표 날씨와 해 뜨고 지는 시각을 표시합니다. -->
 <div class="card-heading"> <!-- 오늘 예보 제목과 날짜를 한 줄에 놓습니다. -->
 <h3 id="daily-heading">오늘의 예보</h3> <!-- 일일 예보 영역의 제목입니다. -->
 <p id="forecast-date">오늘</p> <!-- 현재 장소 기준 오늘 날짜를 표시합니다. -->

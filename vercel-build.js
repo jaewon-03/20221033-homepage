@@ -19,9 +19,11 @@ const busKey = process.env.BUS_API_KEY || ""; // 공공데이터포털 키입니
 const ggKey = process.env.GG_API_KEY || ""; // 경기데이터드림 키입니다. (없으면 빈칸)
 const tourKey = process.env.TOUR_API_KEY || busKey; // 한국관광공사 키입니다. (따로 없으면 공공데이터포털 키와 같음)
 const kobisKey = process.env.KOBIS_API_KEY || ""; // 영화진흥위원회 키입니다. (없으면 영화 페이지는 11월 고정 자료로 동작)
+const tmdbKey = process.env.TMDB_API_KEY || ""; // TMDB 키입니다. (영화 포스터·줄거리, 없으면 위키백과 → 색 포스터)
 
 fs.writeFileSync(path.join(OUT, "11rd-1/js/config.js"), // 영화 페이지의 키 파일을 만듭니다.
-  "const KOBIS_API_KEY = " + JSON.stringify(kobisKey) + ";\n");
+  "const KOBIS_API_KEY = " + JSON.stringify(kobisKey) + ";\n" +
+  "const TMDB_API_KEY = " + JSON.stringify(tmdbKey) + ";\n");
 
 fs.writeFileSync(path.join(OUT, "12rd/js/config.js"), // 버스 페이지의 키 파일을 만듭니다.
   "const BUS_API_KEY = " + JSON.stringify(busKey) + ";\n");
@@ -30,4 +32,4 @@ fs.writeFileSync(path.join(OUT, "14rd/js/config.js"), // 관광 페이지의 키
   "const TOUR_API_KEY = " + JSON.stringify(tourKey) + ";\n");
 
 // 키 값은 기록에 남기지 않고, 들어 있는지만 알려 줍니다.
-console.log("BUS_API_KEY " + (busKey ? "있음" : "없음") + ", GG_API_KEY " + (ggKey ? "있음" : "없음") + ", TOUR_API_KEY " + (tourKey ? "있음" : "없음") + ", KOBIS_API_KEY " + (kobisKey ? "있음" : "없음"));
+console.log("BUS_API_KEY " + (busKey ? "있음" : "없음") + ", GG_API_KEY " + (ggKey ? "있음" : "없음") + ", TOUR_API_KEY " + (tourKey ? "있음" : "없음") + ", KOBIS_API_KEY " + (kobisKey ? "있음" : "없음") + ", TMDB_API_KEY " + (tmdbKey ? "있음" : "없음"));
