@@ -14,6 +14,7 @@ FOLDERS.forEach(function (folder) { // 폴더 5개를 하나씩
   fs.cpSync(folder, path.join(OUT, folder), { recursive: true }); // dist/ 안으로 통째로 복사합니다.
 }); // 복사를 마칩니다.
 fs.copyFileSync("index.html", path.join(OUT, "index.html")); // 첫 화면(음식추천으로 이동)도 복사합니다.
+fs.copyFileSync("404.html", path.join(OUT, "404.html")); // 없는 주소로 들어왔을 때 보여 줄 안내 페이지도 복사합니다.
 
 const busKey = process.env.BUS_API_KEY || ""; // 공공데이터포털 키입니다. (없으면 빈칸)
 const ggKey = process.env.GG_API_KEY || ""; // 경기데이터드림 키입니다. (없으면 빈칸)
