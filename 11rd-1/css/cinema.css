@@ -177,6 +177,8 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 .change.up { color: #ff6b6b; } /* 순위가 오르면 빨간색입니다. */
 .change.down { color: #6ba8ff; } /* 순위가 내리면 파란색입니다. */
 .change.same { color: var(--muted); } /* 그대로면 회색입니다. */
+.change.new { color: #ffd166; } /* 새로 들어온 영화(NEW)는 노란색입니다. */
+.muted-cell { color: var(--muted); } /* 상세 창 '불러오는 중' 글자는 회색입니다. */
 .box-title { padding: 0; border: 0; background: none; font-weight: 700; text-align: left; } /* 표 안의 영화 이름 버튼입니다. */
 .box-title:hover { color: var(--accent); text-decoration: underline; } /* 이름 버튼에 마우스를 올리면 빨갛게 밑줄을 긋습니다. */
 .box-open { display: block; color: var(--muted); font-size: 12px; } /* 이름 아래 개봉일 글자입니다. */

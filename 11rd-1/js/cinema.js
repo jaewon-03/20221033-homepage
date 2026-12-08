@@ -7,6 +7,14 @@ const CGV_CHART_URL = "https://cgv.co.kr/cnm/cgvChart/movieChart"; // CGV 무비
 const MEGABOX_SEARCH_URL = "https://www.megabox.co.kr/movie?searchText="; // 메가박스 영화 검색 주소입니다. 뒤에 영화 이름을 붙이면 그 영화가 나옵니다.
 const WIKI_SUMMARY_URL = "https://ko.wikipedia.org/api/rest_v1/page/summary/"; // 위키백과 공개 API 주소입니다. (키·회원가입 없이 무료)
 const EN_WIKI_API_URL = "https://en.wikipedia.org/w/api.php"; // 영어 위키백과 공개 API 주소입니다. (포스터 사진용, 키·회원가입 없이 무료)
+const KOBIS_API_URL = "https://www.kobis.or.kr/kobisopenapi/webservice/rest"; // 영화진흥위원회(KOBIS) 오픈API 주소입니다. (박스오피스·영화 상세정보)
+const kobisKey = typeof KOBIS_API_KEY === "string" ? KOBIS_API_KEY.trim() : ""; // js/config.js에 적은 KOBIS 키입니다. (파일이 없거나 비어 있으면 빈 글자 → 아래 고정 자료를 씁니다)
+const BOX_TYPES = { // 박스오피스 종류별 설정입니다.
+  daily: { title: "일별 박스오피스", audienceLabel: "어제 관객", heroLabel: "어제 박스오피스" }, // 어제 하루 순위입니다.
+  weekly: { title: "주간 박스오피스", audienceLabel: "주간 관객", heroLabel: "지난주 박스오피스" }, // 지난주(월~일) 순위입니다.
+  weekend: { title: "주말 박스오피스", audienceLabel: "주말 관객", heroLabel: "지난 주말 박스오피스" } // 지난 주말(금~일) 순위입니다.
+}; // 박스오피스 종류 설정을 마칩니다.
+const KOBIS_COLORS = [["#7a1f2b", "#1a0b10"], ["#2b4fa8", "#0d1838"], ["#1f6f78", "#071f24"], ["#6a3fb5", "#1c1240"], ["#8a5a2b", "#24150a"]]; // 포스터 자료가 없는 영화에 순서대로 칠할 색입니다.
 
 // ----- 영화 자료 (숫자는 위 날짜 기준 실제 자료, 색·아이콘은 포스터 대신 직접 고른 것) -----
 // status: now(현재 상영작) / soon(상영 예정작), rate: 예매율(%), audience: 누적 관객(명), openDate: 개봉일, wiki: 위키백과 문서 이름(없으면 null), enWiki: 영어 위키백과 문서 이름(포스터 사진용), posterUrl: KOBIS 영화정보의 포스터 주소(위키백과에 포스터가 없을 때)
@@ -80,7 +88,7 @@ const menuButton = document.getElementById("menuButton"); // 햄버거 메뉴 �
 const mainMenu = document.getElementById("mainMenu"); // 메뉴 목록을 가져옵니다.
 const heroSlides = document.getElementById("heroSlides"); // 배너 슬라이드를 넣을 곳을 가져옵니다.
 const heroDots = document.getElementById("heroDots"); // 배너 점을 넣을 곳을 가져옵니다.
-const tabButtons = document.querySelectorAll(".tab"); // 현재 상영작 / 상영 예정작 탭 버튼들을 가져옵니다.
+const tabButtons = document.querySelectorAll("#chart .tab"); // 현재 상영작 / 상영 예정작 탭 버튼들을 가져옵니다. (박스오피스 버튼은 빼고 무비차트 것만)
 const movieSearch = document.getElementById("movieSearch"); // 영화 이름 검색칸을 가져옵니다.
 const sortSelect = document.getElementById("sortSelect"); // 정렬 선택 목록을 가져옵니다.
 const ageFilter = document.getElementById("ageFilter"); // 등급 거르기 버튼 묶음을 가져옵니다.
@@ -108,6 +116,10 @@ let currentSlide = 0; // 지금 보이는 배너 번호입니다.
 let slideTimer = null; // 배너 자동 넘김 타이머입니다.
 let openedMovieId = null; // 지금 상세 창에 열린 영화 번호입니다. (늦게 온 위키 글이 다른 영화 창에 들어가지 않게 씁니다)
 const wikiCache = {}; // 한 번 불러온 위키백과 글을 기억해 두는 곳입니다. (같은 영화를 다시 열 때 다시 요청하지 않게)
+let boxType = "daily"; // 지금 고른 박스오피스 종류입니다. (daily·weekly·weekend)
+let currentBoxRows = boxOffice; // 지금 표에 보이는 박스오피스 줄들입니다. (처음에는 고정 자료)
+const boxCache = {}; // 한 번 받은 박스오피스를 종류별로 기억해 둡니다.
+const movieInfoCache = {}; // 한 번 받은 KOBIS 영화 상세정보를 영화 코드별로 기억해 둡니다.
 
 // 등급 표시: 등급 글자로 색이 들어간 작은 표시(HTML)를 만듭니다.
 function makeAgeBadge(age) { // age는 "ALL", "12", "15", "19" 중 하나입니다. (모르면 null)
@@ -123,6 +135,11 @@ function formatAudience(count) { // count는 관객 수(숫자)입니다.
   if (count >= 10000) return `${(count / 10000).toFixed(1).replace(/\.0$/, "")}만명`; // 1만 이상은 만 단위로 소수 첫째 자리까지 씁니다.
   return `${count.toLocaleString("ko-KR")}명`; // 1만 미만은 쉼표를 넣어 그대로 씁니다.
 } // 관객 수 글자 함수를 마칩니다.
+
+// 글자 안전하게 바꾸기: 밖에서 받은 영화 이름 속 <, >, & 같은 글자가 HTML로 해석되지 않게 바꿉니다.
+function escapeHtml(text) { // text는 화면에 넣을 글자입니다.
+  return String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]); // 특수 글자를 HTML용 글자로 바꿔 돌려줍니다.
+} // 글자 바꾸기 함수를 마칩니다.
 
 // 날짜 글자: "2026-11-18"을 "2026.11.18"로 바꿉니다.
 function formatDate(dateText) { // dateText는 "연-월-일" 글자입니다.
@@ -153,7 +170,7 @@ function makePosterHtml(movie, rankText, extraClass = "", idText = "") { // movi
   const imageClass = movie.imageUrl ? " has-image" : ""; // 위키백과 사진이 있으면 사진 포스터 class를 붙입니다.
   const imageStyle = movie.imageUrl ? ` --image:url('${movie.imageUrl}');` : ""; // 사진 주소를 CSS 변수로 넘깁니다.
   const idHtml = idText ? ` id="${idText}"` : ""; // id가 필요할 때만 넣습니다.
-  return `<div class="poster ${extraClass}${imageClass}"${idHtml} data-poster="${movie.id}" style="--color1:${movie.color1}; --color2:${movie.color2};${imageStyle}">${rankHtml}<span class="poster-icon" aria-hidden="true">${movie.icon}</span><span class="poster-title">${movie.title}</span></div>`; // 포스터 HTML을 돌려줍니다.
+  return `<div class="poster ${extraClass}${imageClass}"${idHtml} data-poster="${movie.id}" style="--color1:${movie.color1}; --color2:${movie.color2};${imageStyle}">${rankHtml}<span class="poster-icon" aria-hidden="true">${movie.icon}</span><span class="poster-title">${escapeHtml(movie.title)}</span></div>`; // 포스터 HTML을 돌려줍니다.
 } // 포스터 HTML 함수를 마칩니다.
 
 // 위키백과 요약 가져오기: 문서 이름으로 공개 API에 요청하고, 한 번 받은 글은 기억해 둡니다.
@@ -215,18 +232,25 @@ function toggleMenu() { // 버튼을 누를 때마다 실행됩니다.
   menuButton.setAttribute("aria-label", isOpen ? "메뉴 닫기" : "메뉴 열기"); // 버튼 설명도 상태에 맞게 바꿉니다.
 } // 메뉴 열고 닫기 함수를 마칩니다.
 
-// 배너 만들기: 현재 상영작 예매율 1~3위로 배너 슬라이드와 점을 만듭니다.
-function renderHero() { // 페이지가 열릴 때 한 번 실행합니다.
+// 고정 배너 자료: 현재 상영작 예매율 1~3위로 배너에 넣을 자료를 만듭니다. (KOBIS 키가 없을 때 씁니다)
+function makeStaticHeroItems() { // 처음 열 때 한 번 실행합니다.
   const heroMovies = movies.filter((movie) => movie.status === "now").sort((first, second) => second.rate - first.rate).slice(0, 3); // 현재 상영작을 예매율 순으로 3편 고릅니다.
-  heroMovies.forEach((movie, index) => { // 3편을 하나씩 배너로 만듭니다.
+  return heroMovies.map((movie, index) => ({ movie, rankText: `현재 상영작 예매율 ${index + 1}위`, stats: [`예매율 ${movie.rate}%`, `누적 ${formatAudience(movie.audience)}`, `${movie.reopen ? "재개봉" : "개봉"} ${formatDate(movie.openDate)}`] })); // 영화, 순위 글자, 알약 글자 3개를 묶어 돌려줍니다.
+} // 고정 배너 자료 함수를 마칩니다.
+
+// 배너 만들기: 받은 자료(영화 3편)로 배너 슬라이드와 점을 만듭니다. (다시 부르면 새로 그립니다)
+function renderHero(heroItems) { // heroItems는 { movie, rankText, stats } 목록입니다.
+  heroSlides.innerHTML = ""; // 이전 배너를 지웁니다.
+  heroDots.innerHTML = ""; // 이전 점을 지웁니다.
+  heroItems.forEach(({ movie, rankText, stats }, index) => { // 3편을 하나씩 배너로 만듭니다.
     const slide = document.createElement("div"); // 배너 한 장을 만듭니다.
     slide.className = "hero-slide"; // 배너 모양 class를 붙입니다.
     slide.style.setProperty("--color1", movie.color1); // 영화의 첫 번째 색을 CSS 변수로 넘깁니다.
     slide.style.setProperty("--color2", movie.color2); // 영화의 두 번째 색을 CSS 변수로 넘깁니다.
     slide.innerHTML = `<div class="hero-text"> <!-- 배너 글자 영역입니다. -->
-      <p class="hero-rank">현재 상영작 예매율 ${index + 1}위</p> <!-- 몇 위인지 보여 줍니다. -->
-      ${makeAgeBadge(movie.age)}<h2>${movie.title}</h2> <!-- 등급과 제목입니다. -->
-      <ul class="hero-stats"><li>예매율 ${movie.rate}%</li><li>누적 ${formatAudience(movie.audience)}</li><li>${movie.reopen ? "재개봉" : "개봉"} ${formatDate(movie.openDate)}</li></ul> <!-- 예매율, 누적 관객, 개봉일 알약입니다. -->
+      <p class="hero-rank">${rankText}</p> <!-- 몇 위인지 보여 줍니다. -->
+      ${makeAgeBadge(movie.age)}<h2>${escapeHtml(movie.title)}</h2> <!-- 등급과 제목입니다. -->
+      <ul class="hero-stats">${stats.map((text) => `<li>${text}</li>`).join("")}</ul> <!-- 알약 모양 정보 3개입니다. -->
       <div class="hero-buttons"><button class="button primary" type="button" data-detail="${movie.id}">상세정보</button><a class="button" href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV 예매 ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스 예매 ↗</a></div> <!-- 상세정보 버튼과 극장 예매 링크입니다. -->
     </div> <!-- 배너 글자 영역을 마칩니다. -->
     <div class="hero-poster" aria-hidden="true">${makePosterHtml(movie, "")}</div>`; // 오른쪽에 포스터를 넣고 배너 HTML을 마칩니다.
@@ -321,42 +345,214 @@ function changeAge(event) { // event는 클릭 정보입니다.
 } // 등급 거르기 함수를 마칩니다.
 
 // 박스오피스 표 그리기: 순위, 변동, 관객 수, 점유율 막대, 누적 관객을 표로 보여 줍니다.
-function renderBoxOffice() { // 페이지가 열릴 때 한 번 실행합니다.
-  const maxShare = Math.max(...boxOffice.map((item) => item.share)); // 가장 큰 점유율을 구합니다. (막대 길이의 기준)
-  boxOfficeBody.innerHTML = boxOffice.map((item) => { // 순위마다 표 한 줄을 만듭니다.
+function renderBoxOffice(rows) { // rows는 보여 줄 순위 줄 목록입니다.
+  currentBoxRows = rows; // 지금 보이는 줄을 기억합니다. (상세 창에서 순위를 찾을 때 씁니다)
+  const audienceLabel = BOX_TYPES[boxType].audienceLabel; // 관객 칸 이름입니다. (어제·주간·주말 관객)
+  document.getElementById("boxAudienceHead").textContent = audienceLabel; // 표 제목 칸 이름도 바꿉니다.
+  const maxShare = Math.max(...rows.map((item) => item.share)); // 가장 큰 점유율을 구합니다. (막대 길이의 기준)
+  boxOfficeBody.innerHTML = rows.map((item) => { // 순위마다 표 한 줄을 만듭니다.
     let changeHtml = `<span class="change same">-</span>`; // 기본은 변동 없음(-)입니다.
     if (item.change > 0) changeHtml = `<span class="change up">▲${item.change}</span>`; // 순위가 오르면 빨간 ▲입니다.
     if (item.change < 0) changeHtml = `<span class="change down">▼${-item.change}</span>`; // 순위가 내리면 파란 ▼입니다.
-    const titleHtml = item.movieId ? `<button class="box-title" type="button" data-detail="${item.movieId}">${item.title}</button>` : `<strong>${item.title}</strong>`; // 상세 정보가 있는 영화만 누를 수 있는 버튼으로 만듭니다.
+    if (item.isNew) changeHtml = `<span class="change new">NEW</span>`; // 새로 순위에 들어온 영화는 NEW입니다.
+    const titleHtml = item.movieId ? `<button class="box-title" type="button" data-detail="${item.movieId}">${escapeHtml(item.title)}</button>` : `<strong>${escapeHtml(item.title)}</strong>`; // 상세 정보가 있는 영화만 누를 수 있는 버튼으로 만듭니다.
     return `<tr> <!-- 표 한 줄을 시작합니다. -->
       <td class="box-rank">${item.rank}${changeHtml}</td> <!-- 순위와 변동입니다. -->
       <td>${titleHtml}<span class="box-open">개봉 ${formatDate(item.openDate)}</span></td> <!-- 영화 이름과 개봉일입니다. -->
-      <td data-label="관객">${item.dayAudience.toLocaleString("ko-KR")}명</td> <!-- 그날 관객 수입니다. -->
+      <td data-label="${audienceLabel}">${item.dayAudience.toLocaleString("ko-KR")}명</td> <!-- 그 기간 관객 수입니다. -->
       <td data-label="점유율"><div class="share"><div class="share-bar"><span style="width:${(item.share / maxShare) * 100}%"></span></div>${item.share}%</div></td> <!-- 매출 점유율 막대와 숫자입니다. -->
       <td data-label="누적">${formatAudience(item.totalAudience)}</td> <!-- 누적 관객입니다. -->
     </tr>`; // 표 한 줄을 마치고 HTML 글자로 돌려줍니다.
   }).join(""); // 표 줄들을 하나로 합쳐 화면에 넣습니다.
 } // 박스오피스 표 그리기 함수를 마칩니다.
 
+// 날짜를 KOBIS 모양으로: 오늘에서 daysAgo일 전 날짜를 "20261207" 글자로 만듭니다.
+function makeKobisDate(daysAgo) { // daysAgo는 며칠 전인지입니다.
+  const day = new Date(); // 오늘 날짜를 만듭니다.
+  day.setDate(day.getDate() - daysAgo); // 그만큼 뒤로 갑니다.
+  return `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, "0")}${String(day.getDate()).padStart(2, "0")}`; // 연·월·일을 붙여 돌려줍니다. (월·일은 두 자리)
+} // KOBIS 날짜 함수를 마칩니다.
+
+// KOBIS 날짜 글자 읽기: "20261207"을 "12월 7일(월)"처럼 바꿉니다.
+function readKobisDate(text) { // text는 "연월일" 8자리 글자입니다.
+  const day = new Date(Number(text.slice(0, 4)), Number(text.slice(4, 6)) - 1, Number(text.slice(6, 8))); // 날짜로 바꿉니다.
+  return `${day.getMonth() + 1}월 ${day.getDate()}일(${"일월화수목금토"[day.getDay()]})`; // 월·일·요일 글자를 돌려줍니다.
+} // KOBIS 날짜 읽기 함수를 마칩니다.
+
+// KOBIS 요청: 주소 뒤 경로와 조건으로 요청하고, 키 오류 같은 실패도 오류로 처리합니다.
+async function fetchKobis(path, params) { // path는 "/boxoffice/..." 같은 경로, params는 조건입니다.
+  const query = new URLSearchParams({ key: kobisKey, ...params }); // 키와 조건을 주소 뒤에 붙일 모양으로 만듭니다.
+  const response = await fetch(`${KOBIS_API_URL}${path}?${query}`); // KOBIS에 요청합니다.
+  if (!response.ok) throw new Error(`KOBIS 응답 오류 (${response.status})`); // 실패 응답이면 오류로 처리합니다.
+  const data = await response.json(); // 받은 자료를 읽습니다.
+  if (data.faultInfo) throw new Error(`KOBIS 오류: ${data.faultInfo.message}`); // 키가 틀리는 등 KOBIS가 오류를 알려 오면 오류로 처리합니다.
+  return data; // 자료를 돌려줍니다.
+} // KOBIS 요청 함수를 마칩니다.
+
+// 이름 비교용 글자: 띄어쓰기와 기호를 빼서 '폴2: 데드포인트'와 '폴2 데드포인트'를 같은 이름으로 봅니다.
+function normalizeTitle(title) { // title은 영화 이름입니다.
+  return title.replace(/[\s:：·│|,.!?~\-()（）〈〉<>「」\[\]]/g, "").toLowerCase(); // 공백과 기호를 지우고 소문자로 바꿉니다.
+} // 이름 비교 함수를 마칩니다.
+
+// KOBIS 영화를 목록에 연결: 이미 있는 영화면 KOBIS 코드를 붙이고, 없으면 새 영화로 목록에 더합니다. (상세 창에서 쓰려고)
+function linkKobisMovie(item, index) { // item은 KOBIS 박스오피스 한 줄, index는 순서입니다.
+  const found = movies.find((movie) => normalizeTitle(movie.title) === normalizeTitle(item.movieNm)); // 같은 이름의 영화를 찾습니다.
+  if (found) { // 이미 있는 영화면
+    found.kobisCd = item.movieCd; // KOBIS 영화 코드를 붙입니다.
+    found.audience = Math.max(found.audience, Number(item.audiAcc)); // 누적 관객을 새 숫자로 맞춥니다. (줄어들지는 않게)
+    return found; // 그 영화를 돌려줍니다.
+  } // 찾은 경우를 마칩니다.
+  const id = Number(item.movieCd); // KOBIS 영화 코드를 번호로 씁니다. (고정 자료 번호 1~47과 겹치지 않음)
+  let movie = movies.find((other) => other.id === id); // 전에 더해 둔 영화인지 확인합니다.
+  if (!movie) { // 처음 보는 영화면
+    const [color1, color2] = KOBIS_COLORS[index % KOBIS_COLORS.length]; // 순서대로 포스터 색을 고릅니다.
+    movie = { id, title: item.movieNm, age: null, status: "box", rate: null, audience: 0, openDate: item.openDt || null, icon: "🎬", color1, color2, wiki: null, kobisCd: item.movieCd }; // 새 영화 정보를 만듭니다. (status "box": 무비차트 탭에는 안 나옴)
+    movies.push(movie); // 영화 목록에 더합니다.
+  } // 새 영화 만들기를 마칩니다.
+  movie.audience = Number(item.audiAcc); // 누적 관객을 최신 숫자로 맞춥니다.
+  return movie; // 영화를 돌려줍니다.
+} // KOBIS 영화 연결 함수를 마칩니다.
+
+// 박스오피스 불러오기: 고른 종류(어제·지난주·지난 주말) 순위를 KOBIS에서 받아 표와 배너를 바꿉니다.
+async function loadBoxOffice(type) { // type은 daily·weekly·weekend 중 하나입니다.
+  boxType = type; // 고른 종류를 기억합니다.
+  document.getElementById("boxTitle").textContent = BOX_TYPES[type].title; // 제목을 바꿉니다.
+  document.querySelectorAll(".box-tab").forEach((tab) => { // 종류 버튼을 하나씩 확인합니다.
+    const isActive = tab.dataset.box === type; // 고른 버튼인지 확인합니다.
+    tab.classList.toggle("active", isActive); // 고른 버튼만 강조합니다.
+    tab.setAttribute("aria-pressed", String(isActive)); // 스크린 리더에 눌린 버튼을 알려 줍니다.
+  }); // 버튼 확인을 마칩니다.
+  const dateLabel = document.getElementById("boxOfficeDate"); // 기준 날짜 글자 자리입니다.
+  if (!kobisKey) { // KOBIS 키가 없으면
+    renderBoxOffice(boxOffice); // 고정 자료(11월 15일)를 보여 줍니다.
+    dateLabel.textContent = type === "daily" ? BOX_OFFICE_DATE_TEXT : `${BOX_OFFICE_DATE_TEXT} (KOBIS 키가 없어 일별 자료만 있어요)`; // 고정 자료 날짜를 알려 줍니다.
+    return; // 요청하지 않고 마칩니다.
+  } // 키 없음 처리를 마칩니다.
+  dateLabel.textContent = "영화진흥위원회에서 최신 순위를 불러오고 있어요…"; // 불러오는 중이라고 알려 줍니다.
+  try { // 인터넷·키 오류가 나도 페이지가 멈추지 않게 합니다.
+    if (!boxCache[type]) { // 아직 받은 적이 없으면
+      const isDaily = type === "daily"; // 일별인지 확인합니다.
+      const path = isDaily ? "/boxoffice/searchDailyBoxOfficeList.json" : "/boxoffice/searchWeeklyBoxOfficeList.json"; // 일별·주간 주소를 고릅니다.
+      const params = isDaily ? { targetDt: makeKobisDate(1) } : { targetDt: makeKobisDate(7), weekGb: type === "weekly" ? "0" : "1" }; // 일별은 어제, 주간은 일주일 전 날짜(지난주)로 묻습니다. (weekGb 0: 월~일, 1: 금~일)
+      const data = await fetchKobis(path, params); // KOBIS에 요청합니다.
+      const result = data.boxOfficeResult; // 결과 부분입니다.
+      const list = result.dailyBoxOfficeList || result.weeklyBoxOfficeList || []; // 순위 목록입니다.
+      if (!list.length) throw new Error("박스오피스 목록이 비어 있어요."); // 목록이 비면 오류로 처리합니다.
+      const [start, end] = result.showRange.split("~"); // 기간 "시작~끝"을 나눕니다.
+      const rangeText = start === end ? readKobisDate(start) : `${readKobisDate(start)} ~ ${readKobisDate(end)}`; // 하루면 날짜 하나, 아니면 기간으로 씁니다.
+      boxCache[type] = { // 받은 자료를 화면에 쓸 모양으로 바꿔 기억합니다.
+        rangeText, // 기간 글자입니다.
+        rows: list.map((item, index) => ({ // 순위 줄마다 바꿉니다.
+          rank: Number(item.rank), // 순위입니다.
+          title: item.movieNm, // 영화 이름입니다.
+          openDate: item.openDt || null, // 개봉일입니다.
+          dayAudience: Number(item.audiCnt), // 그 기간 관객 수입니다.
+          share: Number(item.salesShare), // 매출 점유율입니다.
+          totalAudience: Number(item.audiAcc), // 누적 관객입니다.
+          change: Number(item.rankInten), // 순위 변동입니다.
+          isNew: item.rankOldAndNew === "NEW", // 새로 들어왔는지입니다.
+          movieId: linkKobisMovie(item, index).id // 상세 창에 쓸 영화 번호입니다.
+        })) // 순위 줄 바꾸기를 마칩니다.
+      }; // 기억하기를 마칩니다.
+    } // 요청을 마칩니다.
+    if (boxType !== type) return; // 기다리는 동안 다른 종류를 골랐으면 이 결과는 그리지 않습니다.
+    renderBoxOffice(boxCache[type].rows); // 표를 그립니다.
+    dateLabel.textContent = `${boxCache[type].rangeText} 기준 · 영화진흥위원회 통합전산망(KOBIS) 오픈API`; // 기준 날짜를 씁니다.
+    if (type === "daily") renderHero(makeBoxHeroItems(type)); // 어제 순위면 배너도 1~3위로 바꿉니다. (표 종류를 바꿀 때 배너가 바뀌지 않게 어제만)
+  } catch (error) { // 요청이 실패하면
+    console.error(error); // 개발자 도구에 오류를 남깁니다.
+    if (boxType !== type) return; // 다른 종류를 골랐으면 아무것도 하지 않습니다.
+    renderBoxOffice(boxOffice); // 고정 자료로 대신 보여 줍니다.
+    dateLabel.textContent = `최신 순위를 불러오지 못해 ${BOX_OFFICE_DATE_TEXT} 자료를 보여 드려요.`; // 실패를 알려 줍니다.
+  } // 오류 처리를 마칩니다.
+} // 박스오피스 불러오기 함수를 마칩니다.
+
+// 박스오피스 배너 자료: 받은 순위 1~3위로 배너에 넣을 자료를 만듭니다.
+function makeBoxHeroItems(type) { // type은 박스오피스 종류입니다.
+  return boxCache[type].rows.slice(0, 3).map((row) => { // 1~3위만 고릅니다.
+    const movie = movies.find((item) => item.id === row.movieId); // 순위에 연결된 영화 정보를 찾습니다.
+    return { movie, rankText: `${BOX_TYPES[type].heroLabel} ${row.rank}위`, stats: [`${BOX_TYPES[type].audienceLabel} ${formatAudience(row.dayAudience)}`, `누적 ${formatAudience(row.totalAudience)}`, `개봉 ${formatDate(row.openDate)}`] }; // 영화, 순위 글자, 알약 글자를 묶어 돌려줍니다.
+  }); // 1~3위 자료 만들기를 마칩니다.
+} // 박스오피스 배너 자료 함수를 마칩니다.
+
+// 관람 등급 글자 바꾸기: KOBIS의 "15세이상관람가" 같은 글자를 등급 표시용 "15"로 바꿉니다.
+function readWatchGrade(gradeName) { // gradeName은 KOBIS 관람 등급 이름입니다.
+  if (!gradeName) return null; // 없으면 모름(null)입니다.
+  if (gradeName.includes("전체")) return "ALL"; // 전체관람가입니다.
+  if (gradeName.includes("청소년")) return "19"; // 청소년관람불가입니다.
+  const age = gradeName.match(/\d+/); // 글자 속 숫자(12·15)를 찾습니다.
+  return age ? age[0] : null; // 숫자가 있으면 그 숫자, 없으면 모름입니다.
+} // 관람 등급 글자 함수를 마칩니다.
+
+// KOBIS 영화 코드 찾기: 코드가 없는 영화는 이름으로 검색해서 코드를 찾습니다.
+async function findKobisCode(movie) { // movie는 영화 정보입니다.
+  if (movie.kobisCd) return movie.kobisCd; // 이미 코드가 있으면 그대로 씁니다.
+  const data = await fetchKobis("/movie/searchMovieList.json", { movieNm: movie.title.split(/[:│]/)[0].trim(), itemPerPage: "20" }); // 이름 앞부분으로 영화 목록을 검색합니다.
+  const list = data.movieListResult.movieList || []; // 검색된 영화 목록입니다.
+  const openText = (movie.openDate || "").replaceAll("-", ""); // 개봉일을 "20261111" 모양으로 바꿉니다.
+  const exact = list.filter((item) => normalizeTitle(item.movieNm) === normalizeTitle(movie.title)); // 이름이 똑같은 영화만 고릅니다.
+  const best = exact.find((item) => item.openDt === openText) || exact[0]; // 개봉일까지 같은 영화를 먼저, 없으면 이름만 같은 첫 영화를 고릅니다.
+  movie.kobisCd = best ? best.movieCd : ""; // 찾은 코드를 기억합니다. (못 찾으면 빈 글자)
+  return movie.kobisCd; // 코드를 돌려줍니다.
+} // KOBIS 코드 찾기 함수를 마칩니다.
+
+// KOBIS 상세정보 불러오기: 감독·출연·장르·상영시간·국가·관람 등급을 정보 표에 더합니다.
+async function loadKobisInfo(movie) { // movie는 영화 정보입니다.
+  const infoTable = document.getElementById("dialogTable"); // 정보 표입니다.
+  if (!kobisKey) return; // 키가 없으면 아무것도 하지 않습니다.
+  const loadingRow = document.createElement("tr"); // '불러오는 중' 줄을 만듭니다.
+  loadingRow.innerHTML = `<th>감독·출연</th><td class="muted-cell">영화진흥위원회에서 불러오는 중…</td>`; // 불러오는 중이라고 씁니다.
+  infoTable.append(loadingRow); // 표 끝에 붙입니다.
+  try { // 오류가 나도 창이 멈추지 않게 합니다.
+    const code = await findKobisCode(movie); // 영화 코드를 찾습니다.
+    if (!code) throw new Error("KOBIS에서 이 영화를 찾지 못했어요."); // 못 찾으면 오류로 처리합니다.
+    if (!movieInfoCache[code]) movieInfoCache[code] = (await fetchKobis("/movie/searchMovieInfo.json", { movieCd: code })).movieInfoResult.movieInfo; // 처음이면 상세정보를 받아 기억합니다.
+    if (openedMovieId !== movie.id) return; // 기다리는 동안 다른 영화 창을 열었으면 쓰지 않습니다.
+    const info = movieInfoCache[code]; // 상세정보입니다.
+    const names = (list, key, limit) => list.slice(0, limit).map((item) => item[key]).join(", "); // 목록에서 이름만 골라 쉼표로 잇는 작은 함수입니다.
+    const rows = []; // 더할 [이름, 값] 줄 목록입니다.
+    if (info.directors.length) rows.push(["감독", names(info.directors, "peopleNm", 3)]); // 감독이 있으면 더합니다. (최대 3명)
+    if (info.actors.length) rows.push(["출연", names(info.actors, "peopleNm", 5) + (info.actors.length > 5 ? " 외" : "")]); // 배우가 있으면 더합니다. (최대 5명)
+    if (info.genres.length) rows.push(["장르", names(info.genres, "genreNm", 4)]); // 장르가 있으면 더합니다.
+    if (info.showTm) rows.push(["상영시간", `${info.showTm}분`]); // 상영시간이 있으면 더합니다.
+    if (info.nations.length) rows.push(["제작국가", names(info.nations, "nationNm", 3)]); // 제작국가가 있으면 더합니다.
+    if (info.audits.length) rows.push(["관람 등급", info.audits[info.audits.length - 1].watchGradeNm]); // 관람 등급이 있으면 더합니다. (가장 최근 심의)
+    loadingRow.remove(); // '불러오는 중' 줄을 지웁니다.
+    rows.forEach(([name, value]) => { // 줄마다
+      const row = document.createElement("tr"); // 표 한 줄을 만듭니다.
+      row.innerHTML = `<th>${name}</th><td>${escapeHtml(value)}</td>`; // 이름과 값을 넣습니다. (받은 글자는 안전하게 바꿔서)
+      infoTable.append(row); // 표 끝에 붙입니다.
+    }); // 줄 더하기를 마칩니다.
+    if (!movie.age && info.audits.length) { // 등급을 몰랐던 영화면
+      movie.age = readWatchGrade(info.audits[info.audits.length - 1].watchGradeNm); // 등급을 기억합니다.
+      document.getElementById("dialogBadge").insertAdjacentHTML("afterbegin", makeAgeBadge(movie.age)); // 창 위쪽에 등급 표시를 더합니다.
+    } // 등급 처리를 마칩니다.
+  } catch (error) { // 실패하면
+    console.error(error); // 개발자 도구에 남깁니다.
+    if (openedMovieId === movie.id) loadingRow.querySelector("td").textContent = "감독·출연 정보를 불러오지 못했어요."; // 같은 창이면 실패를 알려 줍니다.
+  } // 오류 처리를 마칩니다.
+} // KOBIS 상세정보 함수를 마칩니다.
+
 // 상세 창 열기: 영화 번호로 정보를 찾아 상세 창을 채우고 엽니다.
 function openMovieDialog(movieId) { // movieId는 영화 번호입니다.
   const movie = movies.find((item) => item.id === movieId); // 번호로 영화 정보를 찾습니다.
   if (!movie) return; // 없는 번호면 아무것도 하지 않습니다.
   openedMovieId = movieId; // 지금 열린 영화 번호를 기억합니다.
-  const boxItem = boxOffice.find((item) => item.movieId === movieId); // 박스오피스 순위에 있는지 찾습니다.
+  const boxItem = currentBoxRows.find((item) => item.movieId === movieId); // 지금 보이는 박스오피스 순위에 있는지 찾습니다.
   const dday = getDday(movie.openDate); // 개봉까지 남은 날을 구합니다.
   document.getElementById("dialogPoster").outerHTML = makePosterHtml(movie, "", "dialog-poster", "dialogPoster"); // 포스터를 이 영화 것으로 바꿉니다. (사진이 있으면 사진으로)
-  const statusText = { now: "현재 상영중", soon: `상영 예정 <span class="dday">${dday}</span>`, recent: "최근 3개월 개봉작" }[movie.status]; // 상영 상태 글자를 고릅니다.
+  const statusText = { now: "현재 상영중", soon: `상영 예정 <span class="dday">${dday}</span>`, recent: "최근 3개월 개봉작", box: "박스오피스 순위 영화" }[movie.status]; // 상영 상태 글자를 고릅니다.
   document.getElementById("dialogBadge").innerHTML = `${makeAgeBadge(movie.age)}${statusText}`; // 등급과 상영 상태를 씁니다.
   document.getElementById("dialogTitle").textContent = movie.title; // 제목을 씁니다.
   const rows = [[movie.reopen ? "재개봉일" : "개봉일", formatDate(movie.openDate)]]; // 정보 표에 넣을 [이름, 값] 목록입니다. 먼저 개봉일 줄을 넣습니다.
   if (movie.rate !== null) rows.push(["예매율", `${movie.rate}% (${movie.status === "now" ? "현재 상영작" : "상영 예정작"} ${getRateRank(movie)}위)`]); // 예매율 자료가 있으면 예매율과 순위 줄을 더합니다.
   if (movie.status === "recent") rows.push(["관객 순위", `최근 3개월 개봉작 중 ${getRateRank(movie)}위`]); // 최근 개봉작은 관객 순위 줄을 더합니다.
   if (movie.audience > 0) rows.push(["누적 관객", formatAudience(movie.audience)]); // 관객 자료가 있으면 누적 관객 줄을 더합니다.
-  if (boxItem) rows.push(["박스오피스", `${boxItem.rank}위 (하루 ${boxItem.dayAudience.toLocaleString("ko-KR")}명)`]); // 박스오피스에 있으면 순위 줄을 더합니다.
+  if (boxItem) rows.push([BOX_TYPES[boxType].title.replace(" 박스오피스", " 순위"), `${boxItem.rank}위 (${BOX_TYPES[boxType].audienceLabel} ${boxItem.dayAudience.toLocaleString("ko-KR")}명)`]); // 박스오피스에 있으면 순위 줄을 더합니다. (일별·주간·주말에 맞게)
   document.getElementById("dialogTable").innerHTML = rows.map(([name, value]) => `<tr><th>${name}</th><td>${value}</td></tr>`).join(""); // 정보 표를 채웁니다.
   document.getElementById("dialogLinks").innerHTML = `<a class="button primary" href="${CGV_CHART_URL}" target="_blank" rel="noopener">CGV에서 예매 ↗</a><a class="button" href="${makeMegaboxUrl(movie)}" target="_blank" rel="noopener">메가박스에서 예매 ↗</a>`; // 극장 예매 링크를 넣습니다.
   loadWikiSummary(movie); // 위키백과 소개 글을 불러옵니다.
+  loadKobisInfo(movie); // 영화진흥위원회에서 감독·출연·장르를 불러옵니다. (키가 있을 때만)
   movieDialog.showModal(); // 상세 창을 화면 가운데에 띄웁니다.
 } // 상세 창 열기 함수를 마칩니다.
 
@@ -401,15 +597,15 @@ sortSelect.addEventListener("change", renderChart); // 정렬을 바꾸면 목�
 periodSelect.addEventListener("change", renderChart); // 개봉 시기를 바꾸면 목록을 다시 거릅니다.
 ageFilter.addEventListener("click", changeAge); // 등급 버튼을 누르면 목록을 거릅니다.
 document.addEventListener("click", handleDetailClick); // 페이지 어디서든 상세 버튼을 누르면 상세 창을 엽니다.
+document.querySelectorAll(".box-tab").forEach((tab) => tab.addEventListener("click", () => loadBoxOffice(tab.dataset.box))); // 어제·지난주·지난 주말 버튼을 누르면 그 순위를 불러옵니다.
 document.getElementById("dialogClose").addEventListener("click", () => movieDialog.close()); // 닫기 버튼을 누르면 상세 창을 닫습니다.
 movieDialog.addEventListener("click", (event) => { if (event.target === movieDialog) movieDialog.close(); }); // 창 바깥 어두운 곳을 누르면 상세 창을 닫습니다.
 movieDialog.addEventListener("close", () => { openedMovieId = null; }); // 창이 닫히면 열린 영화 번호를 지웁니다. (Esc 키로 닫아도 실행)
 
 // ----- 처음 화면 그리기 -----
 document.getElementById("chartDate").textContent = CHART_DATE_TEXT; // 무비차트 기준 날짜를 씁니다.
-document.getElementById("boxOfficeDate").textContent = BOX_OFFICE_DATE_TEXT; // 박스오피스 기준 날짜를 씁니다.
-renderHero(); // 배너를 만듭니다.
+renderHero(makeStaticHeroItems()); // 배너를 만듭니다. (KOBIS 순위를 받으면 그 1~3위로 바뀝니다)
 restartAutoSlide(); // 배너 자동 넘김을 시작합니다.
 renderChart(); // 처음에는 현재 상영작을 예매율순으로 보여 줍니다.
-renderBoxOffice(); // 박스오피스 표를 그립니다.
+loadBoxOffice("daily"); // 어제 박스오피스를 불러옵니다. (키가 없으면 고정 자료)
 loadPosterImages(); // 위키백과에 사진이 있는 영화는 사진 포스터로 바꿉니다.

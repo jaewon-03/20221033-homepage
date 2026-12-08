@@ -134,7 +134,7 @@ a { color: var(--accent); } /* 링크를 파란색으로 표시합니다. */
   text-decoration: underline; /* 누를 수 있다는 걸 밑줄로 알립니다. */
 } /* 다시 시도 버튼 스타일을 마칩니다. */
 .weather-section { margin-top: 24px; } /* 검색 영역과 날씨 영역 사이를 띄웁니다. */
-.weather-panel { display: grid; gap: 12px; } /* 대표 카드와 예보 카드들을 세로로 12px씩 띄워 쌓습니다. */
+.weather-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } /* 대표 카드와 예보 카드들을 세로로 12px씩 띄워 쌓습니다. (시간별 칸이 많아도 화면 폭을 넘지 않게 칸 폭을 고정) */
 .now-card { /* 현재 날씨 대표 카드입니다. */
   padding: 24px; /* 카드 안쪽 여백입니다. */
   border-radius: var(--radius); /* 모서리를 둥글게 합니다. */
@@ -238,7 +238,89 @@ a { color: var(--accent); } /* 링크를 파란색으로 표시합니다. */
   text-align: center; /* 가운데 정렬합니다. */
 } /* 푸터 스타일을 마칩니다. */
 .site-footer p { margin: 4px 0; } /* 푸터 줄 사이 여백입니다. */
+.quick-places { /* 자주 찾는 도시 버튼 줄입니다. */
+  display: flex; /* 버튼을 가로로 늘어놓습니다. */
+  flex-wrap: wrap; /* 좁은 화면에서는 다음 줄로 넘깁니다. */
+  gap: 6px; /* 버튼 사이를 띄웁니다. */
+  margin-top: 10px; /* 검색창과 띄웁니다. */
+} /* 도시 버튼 줄 스타일을 마칩니다. */
+.quick-places button { /* 도시 버튼 하나입니다. */
+  padding: 6px 12px; /* 버튼 안쪽 여백입니다. */
+  border: 1px solid var(--line); /* 얇은 테두리입니다. */
+  border-radius: 999px; /* 알약 모양입니다. */
+  background: var(--surface); /* 흰 배경입니다. */
+  color: var(--muted); /* 회색 글자입니다. */
+  font-size: 14px; /* 작은 글자입니다. */
+  font-weight: 600; /* 글자를 조금 굵게 합니다. */
+} /* 도시 버튼 스타일을 마칩니다. */
+.quick-places button:hover { border-color: var(--accent); color: var(--accent); } /* 마우스를 올리면 파란색으로 바뀝니다. */
+.hour-card, .week-row { position: relative; } /* 숨긴 설명 글자가 이 칸 안에 머물게 해서 화면이 옆으로 넓어지지 않게 합니다. */
+.hourly-list { position: relative; } /* 옆으로 밀리는 시간 칸도 이 줄 안에서만 계산되게 합니다. */
+.hour-rain { min-height: 16px; color: #1d4ed8; font-size: 12px; font-weight: 600; } /* 시간별 비 올 확률은 작은 파란 글자입니다. (없어도 칸 높이 유지) */
+.hour-card.next-day { border-left: 1px dashed var(--line); border-radius: 0 14px 14px 0; } /* 내일이 시작되는 칸 앞에 점선을 긋습니다. */
+.tip-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; } /* 생활 팁 목록입니다. (점 없이 세로로 쌓기) */
+.tip-list li { /* 팁 한 줄입니다. */
+  display: grid; /* 아이콘과 글자를 칸으로 나눕니다. */
+  grid-template-columns: 36px 1fr; /* 왼쪽은 아이콘, 오른쪽은 글자입니다. */
+  column-gap: 10px; /* 아이콘과 글자 사이입니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  font-size: 14px; /* 설명 글자 크기입니다. */
+} /* 팁 한 줄 스타일을 마칩니다. */
+.tip-icon { /* 팁 아이콘 동그라미입니다. */
+  grid-row: span 2; /* 이름과 설명 두 줄 높이를 차지합니다. */
+  display: grid; /* 아이콘을 가운데에 놓습니다. */
+  place-items: center; /* 가로·세로 가운데입니다. */
+  width: 36px; /* 동그라미 너비입니다. */
+  height: 36px; /* 동그라미 높이입니다. */
+  border-radius: 50%; /* 동그랗게 만듭니다. */
+  background: var(--page); /* 연한 회색 바탕입니다. */
+  font-size: 18px; /* 아이콘 크기입니다. */
+} /* 팁 아이콘 스타일을 마칩니다. */
+.tip-list strong { font-size: 13px; color: var(--muted); } /* 팁 이름(옷차림·우산)은 작은 회색 글자입니다. */
+.weekly-list { margin: 0; padding: 0; list-style: none; } /* 주간 날씨 목록입니다. (번호·점 없이) */
+.week-row { /* 하루 한 줄입니다. */
+  display: grid; /* 칸으로 나눕니다. */
+  grid-template-columns: 52px 28px 48px 32px 1fr 32px; /* 요일·아이콘·비 확률·최저·막대·최고 순서입니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  gap: 6px; /* 칸 사이를 띄웁니다. */
+  padding: 8px 0; /* 줄 위아래 여백입니다. */
+  border-top: 1px solid var(--line); /* 줄 사이에 얇은 선을 긋습니다. */
+  font-size: 15px; /* 글자 크기입니다. */
+} /* 하루 줄 스타일을 마칩니다. */
+.week-row:first-child { border-top: 0; padding-top: 0; } /* 첫 줄 위에는 선을 긋지 않습니다. */
+.week-day { display: grid; font-weight: 700; line-height: 1.25; } /* 요일을 굵게, 날짜를 그 아래에 놓습니다. */
+.week-day small { color: var(--muted); font-size: 12px; font-weight: 500; } /* 날짜는 작은 회색 글자입니다. */
+.week-icon { font-size: 22px; text-align: center; } /* 날씨 아이콘을 가운데에 놓습니다. */
+.week-rain { color: #1d4ed8; font-size: 12px; font-weight: 600; } /* 비 올 확률은 작은 파란 글자입니다. */
+.week-low { color: var(--muted); text-align: right; } /* 최저 기온은 회색으로 오른쪽 정렬합니다. */
+.week-high { text-align: right; } /* 최고 기온은 오른쪽 정렬합니다. */
+.week-bar { position: relative; height: 6px; border-radius: 999px; background: var(--page); } /* 기온 막대 바탕(연한 회색)입니다. */
+.week-bar span { /* 그날 기온 범위를 칠한 막대입니다. */
+  position: absolute; /* 바탕 안에서 위치를 정합니다. (left와 width는 JS가 정함) */
+  top: 0; /* 바탕 위쪽에 맞춥니다. */
+  bottom: 0; /* 바탕 아래쪽에 맞춥니다. */
+  border-radius: 999px; /* 끝을 둥글게 합니다. */
+  background: linear-gradient(90deg, #60a5fa, #f59e0b); /* 낮은 쪽은 파랑, 높은 쪽은 주황으로 칠합니다. */
+} /* 칠한 막대 스타일을 마칩니다. */
+.air-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } /* 미세먼지·초미세먼지·자외선을 세 칸으로 나눕니다. */
+.air-item { /* 대기질 한 칸입니다. */
+  display: grid; /* 이름·값·등급을 세로로 놓습니다. */
+  justify-items: center; /* 가운데 정렬합니다. */
+  gap: 4px; /* 줄 사이를 띄웁니다. */
+  padding: 12px 4px; /* 칸 안쪽 여백입니다. */
+  border-radius: 14px; /* 모서리를 둥글게 합니다. */
+  background: var(--page); /* 연한 회색 배경입니다. */
+} /* 대기질 칸 스타일을 마칩니다. */
+.air-item strong { font-size: 22px; line-height: 1.1; } /* 숫자를 크게 보여 줍니다. */
+.grade { padding: 2px 10px; border-radius: 999px; background: #e5e7eb; color: #374151; font-size: 12px; font-weight: 700; } /* 등급 배지 기본 모양(회색)입니다. */
+.grade[data-level="good"] { background: #dbeafe; color: #1d4ed8; } /* 좋음·낮음은 파란색입니다. */
+.grade[data-level="normal"] { background: #d1fae5; color: #047857; } /* 보통은 초록색입니다. */
+.grade[data-level="bad"] { background: #fef3c7; color: #b45309; } /* 나쁨·높음은 주황색입니다. */
+.grade[data-level="worst"] { background: #fee2e2; color: #b91c1c; } /* 매우나쁨·위험은 빨간색입니다. */
+.air-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; } /* 단위·기준 안내는 작은 회색 글자입니다. */
 @media (max-width: 360px) { /* 아주 좁은 폰(320px 등)에서만 적용합니다. */
   .now-card { padding: 20px; } /* 대표 카드 여백을 조금 줄입니다. */
   .search-button { padding: 10px 14px; } /* 검색 버튼을 조금 줄입니다. */
+  .info-card { padding: 16px 14px; } /* 흰 카드 양옆 여백을 줄입니다. */
+  .week-row { grid-template-columns: 44px 24px 40px 28px 1fr 28px; gap: 4px; font-size: 14px; } /* 주간 날씨 칸을 조금씩 줄입니다. */
 } /* 좁은 화면 스타일을 마칩니다. */

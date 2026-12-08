@@ -104,8 +104,26 @@
     </section> <!-- 도착 정보 카드를 마칩니다. -->
   </main> <!-- 본문을 마칩니다. -->
 
+  <dialog class="route-dialog" id="routeDialog" aria-labelledby="routeTitle"> <!-- 노선 번호를 누르면 뜨는 노선 정보 창입니다. -->
+    <div class="route-dialog-head"> <!-- 창 위쪽(노선 번호·방면·닫기)입니다. -->
+      <div> <!-- 노선 글자 묶음입니다. -->
+        <p class="route-dialog-type" id="routeType"></p> <!-- 노선 종류(예: 직행좌석형시내버스)입니다. -->
+        <h2 id="routeTitle">노선</h2> <!-- 노선 번호입니다. -->
+        <p class="route-dialog-way" id="routeWay"></p> <!-- 기점 ↔ 회차 정류소입니다. -->
+      </div> <!-- 노선 글자 묶음을 마칩니다. -->
+      <button type="button" class="route-close" id="routeClose" aria-label="노선 창 닫기">✕</button> <!-- 창을 닫는 버튼입니다. -->
+    </div> <!-- 창 위쪽을 마칩니다. -->
+    <dl class="route-facts" id="routeFacts"></dl> <!-- 첫차·막차·배차·운수회사가 JS로 들어갈 자리입니다. -->
+    <div class="route-live"> <!-- 버스 위치 안내 줄입니다. -->
+      <p id="routeLiveText"></p> <!-- "운행 중인 버스 5대" 같은 안내입니다. -->
+      <button type="button" class="text-button" id="routeRefresh">↻ 버스 위치 새로고침</button> <!-- 누르면 버스 위치를 다시 불러옵니다. -->
+    </div> <!-- 버스 위치 안내 줄을 마칩니다. -->
+    <ol class="route-stops" id="routeStops"></ol> <!-- 노선 정류소 목록(지금 버스 위치 포함)이 JS로 들어갈 자리입니다. -->
+  </dialog> <!-- 노선 정보 창을 마칩니다. -->
+
   <footer class="footer"> <!-- 아래 출처 영역입니다. -->
-    <p>정보 제공: <a href="https://www.data.go.kr/data/15080346/openapi.do" target="_blank" rel="noopener">경기도 버스도착정보 조회</a> · <a href="https://www.data.go.kr/data/15080666/openapi.do" target="_blank" rel="noopener">경기도 정류소 조회</a> (공공데이터포털)</p> <!-- 데이터 출처입니다. -->
+    <p>정보 제공: <a href="https://www.data.go.kr/data/15080346/openapi.do" target="_blank" rel="noopener">경기도 버스도착정보 조회</a> · <a href="https://www.data.go.kr/data/15080666/openapi.do" target="_blank" rel="noopener">경기도 정류소 조회</a> · <a href="https://www.data.go.kr/data/15080662/openapi.do" target="_blank" rel="noopener">경기도 버스노선 조회</a> · <a href="https://www.data.go.kr/data/15080648/openapi.do" target="_blank" rel="noopener">경기도 버스위치정보 조회</a> (공공데이터포털)</p> <!-- 데이터 출처입니다. -->
+    <p>노선 번호를 누르면 첫차·막차, 배차 간격, 지금 버스 위치를 볼 수 있어요.</p> <!-- 노선 창 사용법 안내입니다. -->
     <p>도착 정보는 30초마다 자동으로 새로고침돼요.</p> <!-- 자동 새로고침 안내입니다. -->
   </footer> <!-- 출처 영역을 마칩니다. -->
 

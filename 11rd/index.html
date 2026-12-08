@@ -4,7 +4,7 @@
 <meta charset="utf-8"> <!-- 한글이 올바르게 표시되도록 문자 인코딩을 지정합니다. -->
 <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- 모바일 화면 너비에 맞춰 페이지를 표시합니다. -->
 <meta name="theme-color" content="#f4f5f7"> <!-- 모바일 브라우저의 주소 표시줄 색상을 페이지 배경과 맞춥니다. -->
-<meta name="description" content="현재 위치와 검색한 장소의 오늘 날씨를 확인하세요."> <!-- 검색 결과와 페이지 설명에 사용할 문구입니다. -->
+<meta name="description" content="현재 위치와 검색한 장소의 오늘·주간 날씨, 미세먼지, 생활 팁을 확인하세요."> <!-- 검색 결과와 페이지 설명에 사용할 문구입니다. -->
 <title>오늘의 날씨 | 하루날씨</title> <!-- 브라우저 탭에 표시할 페이지 제목입니다. -->
 <link rel="stylesheet" href="css/weather.css"> <!-- 화면 디자인을 담당하는 CSS 파일을 연결합니다. (주소 구분은 / 를 씁니다) -->
 <link rel="stylesheet" href="css/page-links.css"> <!-- 다른 페이지 메뉴 디자인 CSS 파일을 연결합니다. -->
@@ -40,6 +40,14 @@
 <input id="place-search-input" name="place" type="search" placeholder="도시 이름 (예: 서울, 수원, 도쿄)" autocomplete="off" maxlength="100" required> <!-- 검색어를 입력받고 빈 검색을 막습니다. -->
 <button class="search-button" id="search-button" type="submit">검색</button> <!-- 입력한 장소 검색을 시작합니다. -->
 </form> <!-- 장소 검색 양식을 마칩니다. -->
+<div class="quick-places" id="quick-places" aria-label="자주 찾는 도시"> <!-- 검색하지 않고 바로 누를 수 있는 도시 버튼 모음입니다. -->
+<button type="button" data-name="서울" data-region="대한민국" data-lat="37.5665" data-lon="126.978">서울</button> <!-- 서울 날씨를 바로 봅니다. -->
+<button type="button" data-name="수원" data-region="경기도, 대한민국" data-lat="37.2636" data-lon="127.0286">수원</button> <!-- 수원 날씨를 바로 봅니다. -->
+<button type="button" data-name="인천" data-region="대한민국" data-lat="37.4563" data-lon="126.7052">인천</button> <!-- 인천 날씨를 바로 봅니다. -->
+<button type="button" data-name="강릉" data-region="강원도, 대한민국" data-lat="37.7519" data-lon="128.8761">강릉</button> <!-- 강릉 날씨를 바로 봅니다. -->
+<button type="button" data-name="부산" data-region="대한민국" data-lat="35.1796" data-lon="129.0756">부산</button> <!-- 부산 날씨를 바로 봅니다. -->
+<button type="button" data-name="제주" data-region="제주도, 대한민국" data-lat="33.4996" data-lon="126.5312">제주</button> <!-- 제주 날씨를 바로 봅니다. -->
+</div> <!-- 자주 찾는 도시 버튼 모음을 마칩니다. -->
 <div class="search-results" id="search-results" aria-live="polite"></div> <!-- 장소 검색 결과를 접근성 안내와 함께 표시합니다. -->
 <div class="status-message" id="weather-status" role="status" aria-live="polite">현재 위치 날씨를 확인하고 있습니다.</div> <!-- 위치 확인과 날씨 조회 상태를 알립니다. -->
 </section> <!-- 제목과 검색 영역을 마칩니다. -->
@@ -61,13 +69,39 @@
 <div class="detail-item"><span class="detail-label">바람</span><strong id="wind-speed">-- km/h</strong></div> <!-- 풍속을 표시합니다. -->
 </div> <!-- 현재 상세 날씨를 마칩니다. -->
 </div> <!-- 현재 날씨 대표 카드를 마칩니다. -->
-<section class="info-card" aria-labelledby="hourly-heading"> <!-- 오늘 시간대별 기온과 날씨를 시간 순서로 보여 줍니다. -->
+<section class="info-card" aria-labelledby="tips-heading"> <!-- 오늘 날씨에 맞는 옷차림·우산·마스크 안내입니다. -->
+<div class="card-heading"> <!-- 생활 팁 제목 줄입니다. -->
+<h3 id="tips-heading">오늘의 생활 팁</h3> <!-- 생활 팁 영역의 제목입니다. -->
+<p>날씨를 보고 골랐어요</p> <!-- 팁을 어떻게 골랐는지 알려 줍니다. -->
+</div> <!-- 생활 팁 제목 줄을 마칩니다. -->
+<ul class="tip-list" id="tip-list"></ul> <!-- 팁 목록을 JavaScript로 채웁니다. -->
+</section> <!-- 생활 팁을 마칩니다. -->
+<section class="info-card" aria-labelledby="hourly-heading"> <!-- 앞으로 24시간의 기온과 날씨를 시간 순서로 보여 줍니다. -->
 <div class="card-heading"> <!-- 시간대별 예보 제목과 범위를 한 줄에 놓습니다. -->
 <h3 id="hourly-heading">시간대별 날씨</h3> <!-- 시간별 예보 영역의 제목입니다. -->
-<p>오늘 남은 시간</p> <!-- 시간별 예보의 범위를 알려 줍니다. -->
+<p>앞으로 24시간</p> <!-- 시간별 예보의 범위를 알려 줍니다. (💧는 비 올 확률) -->
 </div> <!-- 시간대별 예보 제목 영역을 마칩니다. -->
 <div class="hourly-list" id="hourly-list" aria-label="오늘 시간대별 예보"></div> <!-- 시간별 칸을 JavaScript로 채웁니다. (옆으로 밀어서 봅니다) -->
 </section> <!-- 시간대별 예보를 마칩니다. -->
+<section class="info-card" aria-labelledby="weekly-heading"> <!-- 오늘부터 7일 동안의 날씨를 한 줄씩 보여 줍니다. -->
+<div class="card-heading"> <!-- 주간 예보 제목 줄입니다. -->
+<h3 id="weekly-heading">주간 날씨</h3> <!-- 주간 예보 영역의 제목입니다. -->
+<p>7일 · 최저 / 최고</p> <!-- 주간 예보의 범위와 기온 순서를 알려 줍니다. -->
+</div> <!-- 주간 예보 제목 줄을 마칩니다. -->
+<ol class="weekly-list" id="weekly-list"></ol> <!-- 7일 예보를 JavaScript로 채웁니다. -->
+</section> <!-- 주간 예보를 마칩니다. -->
+<section class="info-card" aria-labelledby="air-heading"> <!-- 미세먼지·초미세먼지·자외선을 등급과 함께 보여 줍니다. -->
+<div class="card-heading"> <!-- 대기질 제목 줄입니다. -->
+<h3 id="air-heading">미세먼지 · 자외선</h3> <!-- 대기질 영역의 제목입니다. -->
+<p>지금 · 예측값</p> <!-- 관측소 측정값이 아니라 예측값이라는 걸 알려 줍니다. -->
+</div> <!-- 대기질 제목 줄을 마칩니다. -->
+<div class="air-grid"> <!-- 세 항목을 세 칸으로 놓습니다. -->
+<div class="air-item"><span class="daily-label">미세먼지</span><strong id="pm10-value">--</strong><span class="grade" id="pm10-grade">확인 중</span></div> <!-- 미세먼지(PM10) 값과 등급입니다. -->
+<div class="air-item"><span class="daily-label">초미세먼지</span><strong id="pm25-value">--</strong><span class="grade" id="pm25-grade">확인 중</span></div> <!-- 초미세먼지(PM2.5) 값과 등급입니다. -->
+<div class="air-item"><span class="daily-label">자외선</span><strong id="uv-value">--</strong><span class="grade" id="uv-grade">확인 중</span></div> <!-- 오늘 자외선 지수(최고)와 등급입니다. -->
+</div> <!-- 대기질 세 칸을 마칩니다. -->
+<p class="air-note">미세먼지 단위는 ㎍/㎥이고, 등급은 환경부 기준이에요.</p> <!-- 단위와 등급 기준을 알려 줍니다. -->
+</section> <!-- 대기질을 마칩니다. -->
 <section class="info-card" aria-labelledby="daily-heading"> <!-- 오늘의 대표 날씨와 해 뜨고 지는 시각을 표시합니다. -->
 <div class="card-heading"> <!-- 오늘 예보 제목과 날짜를 한 줄에 놓습니다. -->
 <h3 id="daily-heading">오늘의 예보</h3> <!-- 일일 예보 영역의 제목입니다. -->
@@ -87,7 +121,7 @@
 </section> <!-- 날씨 정보 영역을 마칩니다. -->
 </main> <!-- 주요 콘텐츠를 마칩니다. -->
 <footer class="site-footer"> <!-- 데이터 제공처와 위치 사용 안내를 표시합니다. -->
-<p>날씨 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · 지역명 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 기여자</a></p> <!-- 날씨와 지역명 데이터의 출처를 표시합니다. -->
+<p>날씨·대기질 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> (대기질은 <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noreferrer">CAMS</a> 예측) · 지역명 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 기여자</a></p> <!-- 날씨와 지역명 데이터의 출처를 표시합니다. -->
 <p>내 위치 날씨는 위치 권한이 필요하며, HTTPS 또는 localhost에서만 동작합니다.</p> <!-- 브라우저의 위치 권한과 보안 조건을 설명합니다. -->
 </footer> <!-- 페이지 하단 안내를 마칩니다. -->
 </div> <!-- 전체 페이지 레이아웃을 마칩니다. -->
