@@ -83,8 +83,10 @@
 
 /* 🌙/☀️ 다크 모드 버튼: "다른 페이지" 버튼 바로 오른쪽에 같은 색으로 놓습니다. */
 .theme-toggle { /* 다크 모드 켜기·끄기 버튼입니다. */
-  display: inline-grid; /* 그림을 가운데에 놓습니다. */
-  place-items: center; /* 가로·세로 가운데입니다. */
+  display: inline-flex; /* 그림(과 PC 글자)을 한 줄로 놓습니다. */
+  align-items: center; /* 세로 가운데입니다. */
+  justify-content: center; /* 가로 가운데입니다. */
+  gap: 6px; /* 그림과 글자 사이를 띄웁니다. */
   flex: none; /* 머리글이 좁아져도 찌그러지지 않게 합니다. */
   width: 40px; /* 버튼 폭입니다. ("다른 페이지" 버튼 높이와 같음) */
   height: 40px; /* 버튼 높이입니다. */
@@ -93,6 +95,7 @@
   border: 1px solid var(--pl-button-line); /* 얇은 테두리입니다. */
   border-radius: 999px; /* 동그랗게 만듭니다. */
   background: var(--pl-button-bg); /* 버튼 바탕색입니다. */
+  color: var(--pl-button-text); /* 글자색은 다른 페이지 버튼과 같습니다. */
   font-size: 17px; /* 그림 크기입니다. */
   line-height: 1; /* 그림이 위아래로 치우치지 않게 합니다. */
   cursor: pointer; /* 손가락 모양 마우스를 보여 줍니다. */
@@ -101,3 +104,10 @@
 .theme-toggle:hover { background: var(--pl-button-hover); } /* 마우스를 올리면 바탕을 바꿉니다. */
 .theme-toggle:active { transform: scale(0.92); } /* 누르면 살짝 작아집니다. */
 .theme-toggle:focus-visible, .page-links-button:focus-visible { outline: 2px solid var(--pl-hover-text); outline-offset: 2px; } /* 키보드로 고르면 테두리를 보여 줍니다. */
+
+.mode-text { display: none; } /* 버튼 글자는 평소(태블릿·폰)에 숨기고 그림만 보여 줍니다. */
+@media (min-width: 1024px) { /* PC에서는 */
+  .theme-toggle { width: auto; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; } /* "다른 페이지"처럼 글자가 들어간 알약 모양 버튼으로 바꿉니다. */
+  .mode-icon { font-size: 15px; } /* 그림은 글자 크기에 맞춰 조금 작게 합니다. */
+  .mode-text { display: inline; } /* "다크 모드"·"라이트 모드" 글자를 보여 줍니다. */
+} /* PC 버튼 모양을 마칩니다. */
