@@ -14,11 +14,19 @@
 <meta property="og:url" content="https://20221033-homepage.vercel.app/11rd-1/"> <!-- 이 페이지의 대표 주소입니다. -->
 <meta name="twitter:card" content="summary_large_image"> <!-- X(트위터)에서도 큰 그림으로 보여 줍니다. -->
 <title>별빛무비 | 영화 정보</title> <!-- 브라우저 탭에 보일 제목입니다. -->
+<script> /* 화면을 그리기 전에 밝은/어두운 화면을 정합니다. (CSS보다 먼저 실행해서 깜빡임을 막습니다) */
+  (function () { // 바로 실행되는 함수입니다.
+    let saved = null; // 사용자가 🌙/☀️ 버튼으로 고른 값입니다.
+    try { saved = localStorage.getItem("starlight-theme"); } catch (error) { saved = null; } // 저장소를 못 쓰는 환경이면 고른 값이 없는 것으로 봅니다.
+    document.documentElement.dataset.theme = saved || "dark"; // 고른 값이 있으면 그것, 없으면 이 페이지 기본 화면입니다.
+  })(); // 함수를 바로 실행합니다.
+</script> <!-- 다크 모드 미리 정하기를 마칩니다. -->
 <link rel="stylesheet" href="css/cinema.css"> <!-- 화면 디자인 CSS 파일을 연결합니다. -->
 <link rel="stylesheet" href="css/page-links.css"> <!-- 다른 페이지 메뉴 디자인 CSS 파일을 연결합니다. -->
 <script src="js/config.js" defer></script> <!-- KOBIS 키 파일입니다. (깃에 올리지 않습니다. 없어도 페이지는 고정 자료로 동작합니다) -->
 <script src="js/cinema.js" defer></script> <!-- 기능 JS 파일을 연결합니다. (defer: 화면을 다 읽은 뒤 실행) -->
 <script src="js/page-links.js" defer></script> <!-- 다른 페이지 메뉴 JS 파일을 연결합니다. (버튼을 누르면 목록 펼치기) -->
+<script src="js/theme.js" defer></script> <!-- 다크 모드 버튼 JS 파일을 불러옵니다. -->
 </head> <!-- 문서 설정을 마칩니다. -->
 <body> <!-- 실제로 보이는 화면을 시작합니다. -->
 <header class="site-header"> <!-- 맨 위 로고와 메뉴 줄입니다. -->
@@ -41,6 +49,7 @@
     <a href="../14rd/index.html"><span aria-hidden="true">🧭</span>관광정보<small>경기 여행 가이드</small></a> <!-- 관광정보 페이지(경기 여행 가이드)로 갑니다. -->
   </nav> <!-- 목록을 마칩니다. -->
 </div> <!-- 다른 페이지 메뉴를 마칩니다. -->
+<button type="button" class="theme-toggle" id="themeToggle" data-key="starlight-theme" data-follow="dark" data-light-color="#f4f4f7" data-dark-color="#0e0e12" aria-pressed="false" aria-label="어두운 화면으로 바꾸기" title="어두운 화면으로 바꾸기"><span aria-hidden="true">🌙</span></button> <!-- 다크 모드 켜기·끄기 버튼입니다. (그림은 js/theme.js가 바꿉니다) -->
 </div> <!-- 머리글 안쪽을 마칩니다. -->
 </header> <!-- 머리글을 마칩니다. -->
 <main id="top"> <!-- 페이지의 주요 내용을 시작합니다. -->

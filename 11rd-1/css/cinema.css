@@ -1,5 +1,6 @@
 /* 별빛무비 디자인: 어두운 영화관 분위기 + 코랄 빨강 강조색, PC → 태블릿(1023px 이하) → 폰(767px 이하) 반응형 */
-:root { /* 여러 곳에서 함께 쓰는 색을 변수로 정합니다. */
+:root { /* 여러 곳에서 함께 쓰는 색을 변수로 정합니다. (기본은 어두운 화면) */
+  color-scheme: dark; /* 입력칸·스크롤바도 어둡게 그립니다. */
   --bg: #0e0e12; /* 페이지 배경(거의 검정)입니다. */
   --panel: #18181f; /* 카드·상자 배경입니다. */
   --line: #2a2a35; /* 얇은 테두리색입니다. */
@@ -309,3 +310,31 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 .like-button.on { color: var(--accent); } /* 찜한 영화는 빨간 하트입니다. */
 .like-button.like-wide.on { border-color: var(--accent); background: #ff4d5a1f; } /* 상세 창의 '찜함' 버튼은 빨간 테두리입니다. */
 .like-chip.active { border-color: var(--accent); color: #ffffff; background: var(--accent); } /* '찜한 영화'만 보기를 켜면 빨간 바탕입니다. */
+
+/* ----- 밝은 화면: ☀️ 버튼을 누르면 <html data-theme="light">가 되어 아래 색으로 바뀝니다. (기본은 어두운 영화관 화면) ----- */
+:root[data-theme="light"] { /* 밝은 화면에서 쓰는 변수입니다. */
+  color-scheme: light; /* 입력칸·스크롤바를 밝게 그립니다. */
+  --bg: #f4f4f7; /* 페이지 배경(아주 옅은 회색)입니다. */
+  --panel: #ffffff; /* 카드·상자 배경(흰색)입니다. */
+  --line: #e1e1e8; /* 얇은 테두리색입니다. */
+  --text: #17171c; /* 기본 글자색(거의 검정)입니다. */
+  --muted: #5f5f6c; /* 보조 글자색(회색)입니다. */
+  --accent: #e0303e; /* 흰 바탕에서도 잘 보이게 조금 진한 코랄 빨강입니다. */
+} /* 밝은 화면 변수를 마칩니다. */
+:root[data-theme="light"] .hero { --bg: #0e0e12; --text: #f3f3f6; --muted: #a0a0b0; --line: #2a2a35; color: var(--text); background: var(--bg); } /* 배너는 포스터가 돋보이게 밝은 화면에서도 어두운 영화관 색을 씁니다. */
+:root[data-theme="light"] .site-header { background: rgba(255, 255, 255, 0.96); } /* 머리글은 살짝 비치는 흰 바탕입니다. */
+:root[data-theme="light"] .button { border-color: #cfcfd8; } /* 흰 바탕의 버튼 테두리는 회색입니다. */
+:root[data-theme="light"] .hero .button:not(.primary) { border-color: #ffffff40; } /* 배너 안 버튼은 그대로 흐린 흰 테두리입니다. */
+:root[data-theme="light"] .chip.active { background: #e0303e14; } /* 고른 등급 버튼 바탕을 옅게 합니다. */
+:root[data-theme="light"] .box-table tbody tr:hover { background: #0000000a; } /* 표에 마우스를 올린 줄을 살짝 어둡게 합니다. */
+:root[data-theme="light"] .share-bar { background: #0000000f; } /* 점유율 막대의 빈 바탕입니다. */
+:root[data-theme="light"] .change.up { color: #d92b3a; } /* 순위가 오르면 진한 빨강입니다. */
+:root[data-theme="light"] .change.down { color: #2563eb; } /* 순위가 내리면 진한 파랑입니다. */
+:root[data-theme="light"] .change.new { color: #b45309; } /* NEW는 흰 바탕에서 잘 보이는 진한 주황입니다. */
+:root[data-theme="light"] .dialog-close { background: #0000000d; } /* 상세 창 닫기 버튼 바탕입니다. */
+:root[data-theme="light"] .wiki-text { color: #33333d; } /* 영화 소개 글은 진한 회색입니다. */
+:root[data-theme="light"] .movie-dialog::backdrop { background: rgba(0, 0, 0, 0.55); } /* 창 뒤는 조금 덜 어둡게 가립니다. */
+:root[data-theme="light"] .toast { background: #17171c; color: #ffffff; } /* 알림은 흰 바탕 위에서 잘 보이게 검은 바탕입니다. */
+:root[data-theme="light"] .poster, :root[data-theme="light"] .rank-move, :root[data-theme="light"] .booking-card { color: #ffffff; } /* 포스터·순위 변동·예매 카드는 색 바탕 위라 흰 글자를 그대로 씁니다. */
+:root[data-theme="light"] .poster-button:hover .poster { box-shadow: 0 14px 30px #00000040; } /* 포스터 그림자를 옅게 합니다. */
+:root[data-theme="light"] { --pl-hover-bg: rgba(224, 48, 62, 0.1); } /* 다른 페이지 목록에서 고른 줄 바탕입니다. */
